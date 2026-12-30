@@ -25,7 +25,7 @@ function render(s,ui,now){
  const day=ui.day=Math.min(end,Math.max(b.first,ui.day));
  const ink=b.ink[day];
  if(ui.edit)return PigInk.editor(ink);
- const tab='<div class="jr-tabs">'+nav('diary','猪咪日记'+(b.read<b.last&&ui.events?' · 新':''),!ui.events)+nav('events','活动记录',!!ui.events)+'</div>';
+ const tab='<div class="jr-tabs">'+nav('diary','猪咪日记'+(b.read<b.last&&(ui.events||ui.exchange)?' · 新':''),!ui.events&&!ui.exchange)+nav('exchange','交换日记',!!ui.exchange)+nav('events','活动记录',!!ui.events)+'</div>';
  if(ui.events)return tab+'<div class="card"><h3>在一起的第 '+s.days+' 天</h3><p>收集 '+s.fish.filter(Boolean).length+' 种鱼　·　一起专注 '+s.focusCount+' 轮</p></div>'+
     '<button class="sub" data-do="fishbook">看看海湾鱼册  ›</button><h3>最近的小事</h3><div id="stories"></div>';
  const page=J.page(s,day),date=new Date(day*86400000),draft=day>b.last;
@@ -35,6 +35,7 @@ function render(s,ui,now){
     '<label>'+caption+'<svg viewBox="0 0 12 8" width="10" aria-hidden="true"><path d="M1 1L6 6 11 1" stroke="currentColor" stroke-width="2" fill="none"/></svg>'+
     '<input aria-label="选择日记日期" type="date" id="jr-date" min="'+dateKey(b.first)+'" max="'+dateKey(end)+'" value="'+dateKey(day)+'"></label>'+
     pageBtn('next','后一天',day>=end,'›')+'</div>';
+ if(ui.exchange)return tab+control+'<section id="ex-board" aria-label="交换日记"></section>';
  const tag=draft?'草稿 · 21:00 写好':'晚九点 · 已写好';
  const close='<div class="jr-sign"><span>画于 '+date.getUTCFullYear()+'.'+format(date.getUTCMonth()+1)+'.'+format(date.getUTCDate())+'</span><b>'+hand('猪咪',day+36)+'</b>'+stamp+'</div>';
  return tab+control+'<article class="jr-paper jr-'+page.kind+'"><div class="jr-state"><b>'+tag+'</b><i>'+styling[page.kind]+'</i></div>'+
@@ -57,7 +58,8 @@ function bind(root,s,ui,open){
    return;
  }
  if(ui.events)return;
- PigLife.readPage(s,ui.day);
+ if(ui.exchange)PigExchange.mount(root,s,ui.day,{hand,pen,stamp});
+ else PigLife.readPage(s,ui.day);
  const date=root.querySelector('#jr-date');
  const selectDay=()=>{
     if(!date.value)return;
@@ -71,7 +73,19 @@ function command(action,ui){
  if(action==='draw')ui.edit=true;
  if(action==='prev')ui.day--;
  if(action==='next')ui.day++;
- if(action==='diary'||action==='events')ui.events=action==='events';
+ if(action==='today')ui.day=J.dayOf(Date.now());
+ if(['diary','events','exchange'].includes(action)){
+   ui.exchange=action==='exchange';
+   ui.events=action==='events';
+ }
 }
-globalThis.PigNotebook={render,bind,command};
+// A timer or the 21:00 bell must not replace the editor under the keyboard.
+function refreshExchange(root,s,ui){
+ const end=Math.max(s.book.last,J.dayOf(Date.now()),s.book.first);
+ root.querySelector('#jr-date').max=dateKey(end);
+ root.querySelector('[data-do="book-next"]').disabled=ui.day>=end;
+ root.querySelector('.jr-tabs [data-do="book-diary"]').textContent='猪咪日记'+(s.book.read<s.book.last?' · 新':'');
+ PigExchange.sync(root,s,ui.day);
+}
+globalThis.PigNotebook={render,bind,command,refreshExchange};
 })();

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const P=window.PigLife, mods=window.PigModules, T=window.Town, app=$('game');
 // Never rewrite existing progress with a partial build.
-if(!T||!P?.draw||!globalThis.PigInk||!globalThis.PigJournal||!globalThis.PigNotebook||!globalThis.PigSketch||!['garden','room','travel','academy'].every(id=>mods?.[id])) {
+if(!T||!P?.draw||!globalThis.PigInk||!globalThis.PigJournal||!globalThis.PigNotebook||!globalThis.PigSketch||!globalThis.PigReply||!globalThis.PigExchange||!['garden','room','travel','academy'].every(id=>mods?.[id])) {
   $('notice').hidden=false;$('notice').textContent='小镇资源还未下好，请联网后重新打开。';
   return;
 }
@@ -343,14 +343,19 @@ function tick(){
  const event=P.refresh(s);
  if(event.text||before!==s.focus?.phase||s.day!==oldDay){
    if((dialog==='focus'||dialog==='finish')&&before!==s.focus?.phase)openPanel('focus',dialog==='focus'?returnTo:'');
-   if(dialog==='town'||mods[dialog]||dialog==='logs'&&!ui.edit)openPanel(dialog,returnTo,true);
-   if(event.text){say(event.text);if(dialog&&!(dialog==='logs'&&(ui.edit||oldBook!==s.book.last)))showTip(event.text)}
+   if(dialog==='logs'&&ui.exchange)PigNotebook.refreshExchange($('body'),s,ui);
+   else if(dialog==='town'||mods[dialog]||dialog==='logs'&&!ui.edit)openPanel(dialog,returnTo,true);
+   if(event.text){say(event.text);if(dialog&&!(dialog==='logs'&&(ui.edit||ui.exchange||oldBook!==s.book.last)))showTip(event.text)}
  }
  if(dialog==='town')T.updateMenu(s,Date.now());
  else if(mods[dialog]?.tick?.(s,ui,Date.now()) || (dialog==='academy'&&oldJob!==s.academy.task?.end&&!event.text)) openPanel(dialog,returnTo,true);
  render();
 }
-function reloadSave(){const next=P.latest();if(!next)return;Object.assign(s,next);render();if(dialog&&dialog!=='profile'&&!(dialog==='logs'&&ui.edit))openPanel(dialog,returnTo)}
+function reloadSave(){
+ const next=P.latest();if(!next)return;Object.assign(s,next);render();
+ if(dialog==='logs'&&ui.exchange)PigNotebook.refreshExchange($('body'),s,ui);
+ else if(dialog&&dialog!=='profile'&&!(dialog==='logs'&&ui.edit))openPanel(dialog,returnTo);
+}
 window.addEventListener('storage',e=>{if(e.key===P.key)reloadSave()});
 setInterval(()=>{if(!document.hidden)tick()},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(hook){cancelCast();say()}}else tick()});

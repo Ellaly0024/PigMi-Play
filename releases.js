@@ -2,6 +2,14 @@
 // Both the game and the offline worker read the version from this list.
 self.PigReleases = [
   {
+    version: '2.2.0',
+    greeting: '今天换你写啦！',
+    notes: [
+      ['我们交换日记吧', '打开「手账 → 交换日记」，选好日期，写几句交给我。我会翻翻那天的小本子，马上回你一封信。'],
+      ['两个人的同一天', '点小画就能翻到我那天的日记。你的文字和我的回信都只存在这台设备上，断网也能写哦。']
+    ]
+  },
+  {
     version: '2.1.8',
     greeting: '主人，信到啦！',
     notes: [

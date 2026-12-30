@@ -161,7 +161,7 @@
    return asset(name,attempt+1);
  }
  try{
-   for(const pair of [['room.js','town.css'],['garden.js','garden.css'],['academy.js','academy.css'],['travel.js','travel.css'],['ink.js','ink.css'],['journal.js','lettering.css'],['doodles.js','journal.css'],['notebook.js','life.js'],['town.js']])
+   for(const pair of [['room.js','town.css'],['garden.js','garden.css'],['academy.js','academy.css'],['travel.js','travel.css'],['ink.js','ink.css'],['journal.js','lettering.css'],['doodles.js','journal.css'],['reply.js','exchange.js'],['notebook.js','life.js'],['town.js']])
      await Promise.all(pair.map(file=>asset(file)));
    await Promise.all([asset('adopt.js'),asset('releases.js')]);
    document.dispatchEvent(new Event('pigmi-ready'));
