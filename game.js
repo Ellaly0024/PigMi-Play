@@ -12,6 +12,7 @@ let ui={};
 const art='./assets/';
 const outfits=['原来的我','小厨师','小黄鸭','小巫师','小草莓','小绅士','小水手','小侦探','小恐龙','小博士','实验服'];
 const icons={
+ mail:'<rect x="2" y="6" width="28" height="21" rx="4" fill="#fff7de"/><path d="M3 9l13 10L29 9M3 25l9-9m17 9-9-9"/><path fill="#f58279" stroke="#c85950" stroke-width="1.3" d="M16 21C5 14 13 10 16 14C19 10 27 14 16 21Z"/>',
  feed:'<g stroke="#bd6328" stroke-width="1.25" fill="#ffb241"><path d="M10 11C5 11 1 18 2 24Q2 27 5 25L12 20ZM22 11C27 11 31 18 30 24Q30 27 27 25L20 20Z"/><path d="M13 9Q5 7 5 16Q6 21 13 22ZM19 9Q27 7 27 16Q26 21 19 22Z" fill="#ffcf64"/><path d="M9 10C9 5 23 5 23 10L20 20Q19 24 13 22Q12 22 9 10Z" fill="#ffae35"/><path d="M12 10Q15 8 19 9M8 12L7 14M24 12L25 14" stroke="#fff4bc" stroke-width="2"/></g>',
  bath:'<g stroke-width="1.35"><path d="M8 23L7 27M24 23L25 27" stroke="#845876" stroke-width="2.6"/><path d="M4 15Q4 9 9 10C8 4 18 3 19 9Q24 7 25 13Q28 13 28 16Z" fill="#fffdf6" stroke="#629bb5"/><circle cx="24" cy="5" r="2.4" fill="#eaffff" stroke="#629bb5"/><circle cx="6" cy="6" r="1.45" fill="white" stroke="#629bb5"/><path d="M4 16L6 22Q7 25 11 25H21Q25 25 26 22L28 16Z" fill="#f48caa" stroke="#ad516e"/><rect x="2" y="14" width="28" height="4" rx="2" fill="#ffcad5" stroke="#ad516e"/><path d="M9 20L10 22H14" stroke="#fff2e9" stroke-width="1.8"/></g>',
  town:'<path fill="#ffe3aa" d="M4 13h24v15H4z"/><path fill="#ff9680" d="M2 11l5-8h18l5 8v2a4 4 0 0 1-7 2 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7-2z"/><path d="M9 11l2-8m5 8V3m7 8-2-8"/><path fill="#ade5cb" d="M9 28v-8h6v8m4-8h5v4h-5z"/>',
@@ -164,7 +165,7 @@ function closePanel(){
  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;
 }
 function refreshStatus(){
- const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.7':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
+ const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · '+PigReleases[0].version:installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
 }
 function openPanel(key,from='',keep=false){
  if(key!==dialog)ui={};
@@ -185,6 +186,7 @@ function openPanel(key,from='',keep=false){
  case 'profile':
    html='<button id="profile-install" class="sub" data-install aria-haspopup="dialog">添加到主屏幕</button>'+
      '<div id="phone-height" role="group" aria-label="屏幕高度"><button id="phone-fill">铺满屏幕</button><button id="phone-compact">兼容高度</button></div>'+
+     '<button id="open-news" aria-haspopup="dialog">'+glyph('mail')+'更新公告<span>v'+PigReleases[0].version+'</span></button>'+
      '<div class="card center"><img id="look" alt="当前装扮"><h3>相伴第 '+s.days+' 天</h3><p>Lv.'+s.level+'　经验 '+s.xp+' / '+s.goal+'　·　专注 '+s.focusCount+' 次</p></div>'+
      '<label for="nick" class="muted">猪咪的昵称</label><input id="nick" type="text" placeholder="取一个新名字" maxlength="20" enterkeyhint="done" autocomplete="off">'+btn('saveName','保存昵称')+
      '<p id="appstate" class="center"></p><p>进度只保存在当前浏览器或主屏幕应用里。换设备不会同步，清除网站数据会丢失进度。</p><button id="invite" class="sub">分享领养链接</button><div id="invite-result" role="status"></div>';
@@ -233,6 +235,7 @@ function openPanel(key,from='',keep=false){
  mods[key]?.bind?.(body,s,ui,command);
  if(key==='dress')outfits.forEach((n,i)=>{const node=$('wear'+i);dressArt(i).then(src=>node.src=src)});
  if(key==='profile'){
+   $('open-news').onclick=showNews;
    $('invite').onclick=PigWelcome.share;
    window.PigScreen?.bindHeight();
    $('nick').value=s.name;const img=$('look');dressArt(s.outfit).then(src=>img.src=src);refreshStatus();
@@ -305,7 +308,7 @@ app.addEventListener('click',e=>{
  command(b.dataset.do,b.dataset.arg);
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!$('install-help')?.open)closePanel();
+ if(e.key==='Escape'&&!$('install-help')?.open&&!$('news-card').open)closePanel();
  if(e.key==='Enter'&&e.target===$('nick'))command('saveName');
 });
 const pig=$('pig'),animal=$('animal');let grab=null;
@@ -356,6 +359,12 @@ if(window.pigWelcomeName){
  if(window.pigWelcomeName!==s.name)P.act(s,'rename',window.pigWelcomeName);
  render();say('我叫'+s.name+'！摸摸我的头吧～');animate('bounce','💗');
 }else{render();say()}
+const showNews=PigWelcome.setupNews(!!window.pigWelcomeName,()=>{
+ if(!s.focus&&!s.academy.task&&!s.travel.trip){
+   animate('wink','💌',1800);
+   say('呼噜～我的信送到啦！');
+ }
+});
 delete window.pigWelcomeName;
 if(!native && 'serviceWorker' in navigator && window.isSecureContext){
  const ready=async()=>{
@@ -370,7 +379,7 @@ if(!native && 'serviceWorker' in navigator && window.isSecureContext){
  ready();
  navigator.serviceWorker.addEventListener('controllerchange',ready);
  const reminder=setTimeout(()=>{if(!installed){installFailed=true;refreshStatus()}},60000);
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     if(navigator.serviceWorker.controller)clearTimeout(reminder);
     ready();
  }).catch(()=>{installFailed=true;ready()});

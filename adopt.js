@@ -21,7 +21,7 @@
      error.hidden=true;el('greeting').textContent='那我就叫'+input.value+'啦！';
    };
    if('serviceWorker' in navigator && window.isSecureContext){
-     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+     navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
    }
    return new Promise(resolve=>{
      const done=name=>{
@@ -58,5 +58,57 @@
      result.textContent='长按复制领养链接';result.appendChild(box);box.select();
    }
  }
- window.PigWelcome={start,share};
+ function setupNews(firstVisit,onReceipt){
+   const [current,...previous]=window.PigReleases;
+   const card=el('news-card'),guide=el('install-help'),archive=el('news-archive');
+   const key='pigmi.news.seen';
+   function add(parent,tag,text){
+     const node=document.createElement(tag);
+     node.textContent=text;parent.append(node);return node;
+   }
+   el('news-version').textContent='v'+current.version;
+   el('news-greeting').textContent=current.greeting;
+   for(const [title,line] of current.notes){
+     const note=add(el('news-notes'),'section','');
+     add(note,'h3',title);
+     add(note,'p',line);
+   }
+   archive.hidden=!previous.length;
+   for(const release of previous){
+     const letter=add(el('news-history'),'details','');
+     add(letter,'summary','v'+release.version+'　'+release.greeting);
+     for(const [,line] of release.notes)add(letter,'p',line);
+   }
+   function open(automatic){
+     if(card.open)return;
+     el('news-pig').src=matchMedia('(prefers-reduced-motion: reduce)').matches?'./assets/portrait.png':'./assets/wink.gif';
+     for(const fold of card.querySelectorAll('details'))fold.open=false;
+     card.showModal();
+     card.scrollTop=0;
+     el('news-ok').onclick=()=>{
+       card.close();
+       if(automatic)onReceipt();
+     };
+   }
+   el('news-close').onclick=()=>card.close();
+
+   // Keep receipts separate from the pet. A background tab must not read a
+   // letter first, and a stale tab must not replace a newer version marker.
+   function deliver(){
+     if(!firstVisit&&(document.hidden||guide.open))return;
+     document.removeEventListener('visibilitychange',deliver);
+     guide.removeEventListener('close',deliver);
+     try{
+       const seen=localStorage.getItem(key);
+       if(seen&&seen.localeCompare(current.version,'en',{numeric:true})>=0)return;
+     }catch{return}
+     if(!firstVisit)open(true);
+     try{localStorage.setItem(key,current.version)}catch{ /* No change to the pet's save. */ }
+   }
+   document.addEventListener('visibilitychange',deliver);
+   guide.addEventListener('close',deliver);
+   deliver();
+   return ()=>open(false);
+ }
+ window.PigWelcome={start,share,setupNews};
 })();

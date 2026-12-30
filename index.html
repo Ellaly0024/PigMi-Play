@@ -91,6 +91,23 @@
   </section>
  </div>
 </main>
+<dialog id="news-card" aria-labelledby="news-title" aria-describedby="news-greeting">
+ <div class="news-head">
+  <h2 id="news-title" tabindex="-1" autofocus>猪咪更新公告</h2>
+  <span id="news-version"></span>
+  <button type="button" id="news-close" aria-label="关闭更新公告">×</button>
+ </div>
+ <div class="news-picture">
+  <img id="news-pig" width="100" height="100" alt="" draggable="false">
+  <strong id="news-greeting"></strong>
+ </div>
+ <div id="news-notes"></div>
+ <details id="news-archive">
+  <summary>往期来信</summary>
+  <div id="news-history"></div>
+ </details>
+ <button class="primary" id="news-ok" type="button">收到啦</button>
+</dialog>
 <dialog id="install-help" aria-labelledby="install-title">
  <div class="install-head">
   <img src="./pigmi-touch.png" alt="" width="52" height="52">
@@ -146,7 +163,7 @@
  try{
    for(const pair of [['room.js','town.css'],['garden.js','garden.css'],['academy.js','academy.css'],['travel.js','travel.css'],['ink.js','ink.css'],['journal.js','lettering.css'],['doodles.js','journal.css'],['notebook.js','life.js'],['town.js']])
      await Promise.all(pair.map(file=>asset(file)));
-   await asset('adopt.js');
+   await Promise.all([asset('adopt.js'),asset('releases.js')]);
    document.dispatchEvent(new Event('pigmi-ready'));
    const requested=await PigWelcome.start();
    document.getElementById('game').hidden=false;
