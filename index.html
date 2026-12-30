@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="猪咪">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#fff2d9">
@@ -17,6 +18,7 @@
 <link rel="manifest" href="./app.webmanifest">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./adopt.css">
+<script defer src="./install.js"></script>
 <style>
 #boot{position:fixed;z-index:15;inset:0;display:grid;align-content:center;justify-items:center;text-align:center;background:#fff5e5;color:#775137;gap:14px;font-size:15px;font-weight:600;padding:24px}
 #boot img{width:96px;border-radius:28px;box-shadow:0 6px 12px #73461721}
@@ -41,8 +43,10 @@
    </div>
    <p role="alert" id="name-error" hidden></p>
    <button type="submit" id="adopt"><svg width="22" viewBox="0 0 28 26" aria-hidden="true"><path d="M14 24C11 21 2 15 2 8C2 1 11 0 14 6C18 0 26 1 26 8C26 15 18 21 14 24Z" fill="#fff9db"/></svg>带它回家</button>
-   <div class="local-note">进度只存在当前浏览器 <button id="how" aria-expanded="false" aria-controls="install-help" type="button">添加到主屏幕</button></div>
-   <p id="install-help" hidden>iPhone 请先在 Safari 里点「分享 → 添加到主屏幕」，再从新图标领养。安卓可在浏览器菜单里选择安装。每次从同一入口玩，才能接着上次的进度。</p>
+   <div class="local-note">
+    <button id="how" type="button" data-install aria-haspopup="dialog">添加到主屏幕</button>
+    <span id="save-note">进度保存在当前浏览器</span>
+   </div>
   </form>
 </section>
 <main id="game" hidden>
@@ -59,6 +63,7 @@
   <div id="mission">
    <button class="wish glass" data-do="wish"><i class="medal">★</i><strong id="wishTitle"></strong><span id="prize"></span></button>
    <button id="clock" class="glass" data-do="focus" hidden></button>
+   <button id="pin-home" class="glass" data-install aria-haspopup="dialog">添加到主屏幕</button>
   </div>
   <div id="speech" role="status"></div>
   <div id="animal">
@@ -87,6 +92,41 @@
   </section>
  </div>
 </main>
+<dialog id="install-help" aria-labelledby="install-title">
+ <div class="install-head">
+  <img src="./pigmi-touch.png" alt="" width="52" height="52">
+  <div><h2 id="install-title">添加到主屏幕</h2><p>以后点一下猪咪就能见面啦！</p></div>
+  <button type="button" id="install-close" aria-label="关闭安装指南">×</button>
+ </div>
+ <div class="install-platform" role="group" aria-label="选择设备">
+  <button data-os="ios">iPhone</button><button data-os="android">安卓</button><button data-os="desktop">电脑</button>
+ </div>
+ <section id="guide-ios">
+  <ol>
+   <li>在 <b>Safari</b> 打开猪咪，点地址栏旁的 <b>…</b>，选 <b>共享</b>。也可以直接点 <svg viewBox="0 0 24 26" width="19" aria-label="共享图标" role="img"><path d="M8 10H3V24H21V10H16M12 16V2M7 7L12 2L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>。</li>
+   <li>向下找 <b>添加到主屏幕</b>。找不到时，到列表底部点「编辑操作」把它加回来。</li>
+   <li id="ios-choice"></li>
+  </ol>
+  <p class="install-note" id="ios-save"></p>
+ </section>
+ <section id="guide-android" hidden>
+  <ol>
+   <li>用 <b>Chrome</b> 打开猪咪，点右上角的 <b>⋮</b>。</li>
+   <li>选择 <b>添加到主屏幕</b> 或「安装并创建快捷方式」。</li>
+   <li>点 <b>安装</b> 或「添加」，回到桌面找猪咪。</li>
+  </ol>
+  <p class="install-note">如果从微信或小红书打开，先复制链接到手机浏览器。请用同一个浏览器继续玩。</p>
+ </section>
+ <section id="guide-desktop" hidden>
+  <ol>
+   <li>用 <b>Chrome 或 Edge</b> 打开猪咪。</li>
+   <li>点地址栏右侧的 <b>安装</b> 图标，再确认安装。</li>
+  </ol>
+  <p class="install-note">也可以把地址栏里的网址拖到桌面，创建快捷方式。</p>
+ </section>
+ <button class="primary" id="copy-game">复制猪咪链接</button>
+ <div id="copy-status" role="status"></div>
+</dialog>
 <div id="boot" role="status"><img src="./icon.png" alt=""><span>猪咪在准备小镇…</span></div>
 <script>
 // Bound concurrent HTTP requests on the private preview. Local WKWebView uses the same files.
@@ -108,6 +148,7 @@
    for(const pair of [['room.js','town.css'],['garden.js','garden.css'],['academy.js','academy.css'],['travel.js','travel.css'],['ink.js','ink.css'],['journal.js','lettering.css'],['doodles.js','journal.css'],['notebook.js','life.js'],['town.js']])
      await Promise.all(pair.map(file=>asset(file)));
    await asset('adopt.js');
+   document.dispatchEvent(new Event('pigmi-ready'));
    const requested=await PigWelcome.start();
    document.getElementById('game').hidden=false;
    window.pigWelcomeName=requested;

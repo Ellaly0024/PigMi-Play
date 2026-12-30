@@ -1,6 +1,7 @@
 'use strict';
-const version='little-days-adopt-2';
+const version='little-days-adopt-3';
 const shell=['./','./index.html','./app.webmanifest','./icon.png','./pigmi-touch.png','./life.js','./adopt.css','./adopt.js','./game.js','./style.css',
+ './install.js','./icon-192.png','./icon-512.png',
  './journal.js','./notebook.js','./journal.css','./doodles.js','./ink.js','./ink.css','./lettering.css',
  './town.js','./town.css','./room.js','./academy.js','./academy.css','./travel.js','./travel.css','./garden.js','./garden.css'];
 const art=['room.webp','planters.webp','study.webp','holiday.webp',...Array.from({length:12},(_,i)=>'decor'+i+'.webp'),'bay.webp','dawn.webp','day.webp','sunset.webp','twilight.webp','night.webp','portrait.png',...Array.from({length:9},(_,i)=>'suit'+(i+1)+'.png'),'lab-coat.png','code.gif','nap.gif','stretch.gif','items.webp','wink.gif','bounce.gif','dance.gif','run.gif'].map(x=>'./assets/'+x);
@@ -22,7 +23,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const k of await caches.keys()) if(k.startsWith('little-days-')&&k!==version) await caches.delete(k);
+ for(const k of await caches.keys()) if(k.startsWith('little-days-adopt-')&&k!==version) await caches.delete(k);
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',event=>{

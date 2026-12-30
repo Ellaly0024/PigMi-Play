@@ -162,7 +162,7 @@ function closePanel(){
  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;
 }
 function refreshStatus(){
- const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.2':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
+ const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.3':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
 }
 function openPanel(key,from='',keep=false){
  if(key!==dialog)ui={};
@@ -181,7 +181,8 @@ function openPanel(key,from='',keep=false){
  case 'academy':case 'room':case 'garden':case 'travel':
    html=mods[key].render(s,ui,Date.now());break;
  case 'profile':
-   html='<div class="card center"><img id="look" alt="当前装扮"><h3>相伴第 '+s.days+' 天</h3><p>Lv.'+s.level+'　经验 '+s.xp+' / '+s.goal+'　·　专注 '+s.focusCount+' 次</p></div>'+
+   html='<button id="profile-install" class="sub" data-install aria-haspopup="dialog">添加到主屏幕</button>'+
+     '<div class="card center"><img id="look" alt="当前装扮"><h3>相伴第 '+s.days+' 天</h3><p>Lv.'+s.level+'　经验 '+s.xp+' / '+s.goal+'　·　专注 '+s.focusCount+' 次</p></div>'+
      '<label for="nick" class="muted">猪咪的昵称</label><input id="nick" type="text" placeholder="取一个新名字" maxlength="20" enterkeyhint="done" autocomplete="off">'+btn('saveName','保存昵称')+
      '<p id="appstate" class="center"></p><p>进度只保存在当前浏览器或主屏幕应用里。换设备不会同步，清除网站数据会丢失进度。</p><button id="invite" class="sub">分享领养链接</button><div id="invite-result" role="status"></div>';
    break;
@@ -300,7 +301,7 @@ app.addEventListener('click',e=>{
  command(b.dataset.do,b.dataset.arg);
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')closePanel();
+ if(e.key==='Escape'&&!$('install-help')?.open)closePanel();
  if(e.key==='Enter'&&e.target===$('nick'))command('saveName');
 });
 const pig=$('pig'),animal=$('animal');let grab=null;
@@ -357,8 +358,7 @@ if(!native && 'serviceWorker' in navigator && window.isSecureContext){
    installed=false;
    if(navigator.serviceWorker.controller){
      try{
-       const builds=await caches.keys();
-       installed=builds.includes('little-days-adopt-2')&&!!(await caches.match('./notebook.js'));
+       installed=!!(await caches.match('./install.js'))&&!!(await caches.match('./notebook.js'));
      }catch{installFailed=true}
    }
    refreshStatus();

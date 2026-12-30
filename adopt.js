@@ -20,15 +20,6 @@
      input.value=options[Math.floor(Math.random()*options.length)];
      error.hidden=true;el('greeting').textContent='那我就叫'+input.value+'啦！';
    };
-   el('how').onclick=()=>{
-     const info=el('install-help');
-     info.hidden=!info.hidden;
-     el('how').setAttribute('aria-expanded',String(!info.hidden));
-     if(!info.hidden)info.scrollIntoView({block:'nearest'});
-   };
-   if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
-     el('how').parentNode.textContent='进度只存在这个主屏幕应用里';
-   }
    if('serviceWorker' in navigator && window.isSecureContext){
      navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
    }
