@@ -40,8 +40,9 @@ function note(s,at,text='',op=''){
  else if(m=/^添了一件([\u3400-\u9fff]{1,10})/.exec(text)){hit('furniture');a.decor=m[1]}
  else if(op==='room:move'||op==='room:home'||op==='room:place')hit('furniture');
  else if(m=/^啊呜(?:一口|，自己种的)(苹果|小蛋糕|草莓|西瓜|饭团)/.exec(text)){a.dish=m[1];hit('feed')}
- else if(m=/(?:^| )(面包房|灯塔|侦探社|研究室|天文台) · .*，工资 \+/.exec(text)){hit('work');a.job=m[1]}
- else if(/(?:^| )(烘焙|航海|侦探|学术|占星)课 · .*，完成 1 节课/.test(text))hit('study');
+ // Pre-2.3.1 work logs name the wage only and represent one shift.
+ else if(m=/(?:^| )(面包房|灯塔|侦探社|研究室|天文台) · [^，]+，(?:完成 ([12]) 班，)?工资 \+/.exec(text)){hit('work',Number(m[2]||1));a.job=m[1]}
+ else if(m=/(?:^| )(?:烘焙|航海|侦探|学术|占星)课 · [^，]+，完成 ([12]) 节课/.exec(text))hit('study',Number(m[1]));
  else if(op==='academy:quiz'||text.includes('入学小考答对'))hit('quiz');
  else if(op==='pet'||text.startsWith('摸摸小耳朵'))hit('pet');
  else if(op==='bath'||text.startsWith('泡泡飞走'))hit('bath');

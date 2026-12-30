@@ -36,6 +36,9 @@
 .ac-slots button:first-child{background:#d9f2ea;color:#0d6759;box-shadow:0 3px #82bfaf}
 .ac-slots button:disabled{cursor:default;opacity:.68}
 .ac-slots span{display:block;font-size:13px;margin:2px 0}
+.ac-credit{display:block;font-size:14px;color:#116e60;margin:2px 0 6px}
+.ac-slots .ac-credit{color:inherit;margin:5px 6px 2px;padding-top:4px;border-top:1px dashed #fff7}
+.ac-slots button:first-child .ac-credit{border-color:#18867855}
 .ac-slots small{color:inherit;font-size:12px}
 .ac-plain{text-align:center}
 .ac-plain img,.ac-timer img{display:block;width:min(36vw,22dvh,150px);aspect-ratio:1;object-fit:contain;margin:0 auto 6px}

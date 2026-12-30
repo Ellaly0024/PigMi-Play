@@ -2,6 +2,14 @@
 // Both the game and the offline worker read the version from this list.
 self.PigReleases = [
   {
+    version: '2.3.1',
+    greeting: '今天领双份！',
+    notes: [
+      ['一轮可以上两节课', '和我一起学满 50 分钟，就记 2 节课。打工满 50 分钟也记 2 班，还能领双倍工资！'],
+      ['精力只扣一次', '25 分钟照旧记 1 节课或 1 班。选时长时就能看到这轮能领多少工资啦。']
+    ]
+  },
+  {
     version: '2.3.0',
     greeting: '一起专注吧！',
     notes: [

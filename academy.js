@@ -75,16 +75,24 @@
     return a;
   }
 
-  // Compute pay from the old grade. A promotion improves the next shift.
+  // Credit the chosen task twice for 50 minutes, at one rate for the entire round.
+  // Elapsed minutes, energy and the Pomodoro itself still count only once.
+  function credit(s,plan,minutes){
+    const units=minutes===50?2:1;
+    if(plan.kind==='study')return {units,pay:0,label:units+' 节课'};
+    const pay=units*wages[rank(plan.id,s.academy.tracks[plan.id])];
+    return {units,pay,label:units+' 班，工资 +'+pay+' 币'};
+  }
   function complete(s,plan,minutes){
     const {id:i,kind}=plan;
     const t=s.academy.tracks[i], before=rank(i,t);
+    const {units,pay,label}=credit(s,plan,minutes);
     const desc=location(plan)+' · '+subject(plan);
     s.energy=Math.max(0,s.energy-cost(kind));
-    if(kind==='work'){t.jobs++;t.workMinutes+=minutes;s.coins+=wages[before]}
-    else {t.lessons++;t.minutes+=minutes}
+    if(kind==='work'){t.jobs+=units;t.workMinutes+=minutes;s.coins+=pay}
+    else {t.lessons+=units;t.minutes+=minutes}
     const after=rank(i,t);
-    return desc+(kind==='work'?'，工资 +'+wages[before]+' 币':'，完成 1 节课')+
+    return desc+'，完成 '+label+
       (after>before?'。晋升'+rules(i).titles[after]+'啦！':'');
   }
   function focusStart(s,arg){
@@ -165,7 +173,8 @@
     const name=rest?'放松一下吧':task?location(task)+' · '+subject(task):'我陪你专注';
     const art=task?.kind==='work'?picture(task.id):'<img src="./assets/'+(rest?'nap':'code')+'.gif" alt="">';
     const note=rest?'休息结束后，等你再开一轮。':f?'专注 '+f.minutes+' 分钟后自动休息 '+f.minutes/5+' 分钟':'更新前开始的任务，到点自动结算。';
-    const card='<div class="card center ac-timer">'+art+'<h3>'+name+'</h3><div id="remaining"></div><p>'+note+'</p>'+
+    const preview=f&&task?'<b class="ac-credit">完成后记 '+credit(s,task,f.minutes).label+'</b>':'';
+    const card='<div class="card center ac-timer">'+art+'<h3>'+name+'</h3><div id="remaining"></div>'+preview+'<p>'+note+'</p>'+
       (f?'<p>锁屏或切到后台时没有系统提醒，回来会自动补算。</p>':'')+'</div>';
     if(!f&&ui.cancel===task.end)return card+'<p>提前结束将没有奖励，也不扣精力。</p>'+
       button('continue','继续计时','','primary')+button('cancel','确认结束',task.end,'sub');
@@ -184,11 +193,12 @@
       '<label class="ac-label" for="ac-subject"><b>'+location(p)+' · 选择'+(work?'工作':'课程')+'</b><span>精力 '+s.energy+'</span></label>'+
       '<select id="ac-subject">'+options(p.id,p.kind).map((title,j)=>
         '<option value="'+j+'"'+(p.subject===j?' selected':'')+'>'+title+'</option>').join('')+'</select>'+
-      '<small>每轮记 '+(work?'1 班':'1 节课')+'，消耗 '+cost(p.kind)+' 精力'+
-      (work?'，另领工资 '+wages[rank(p.id,track)]+' 币':'')+'</small>';
+      '<small>每轮消耗 '+cost(p.kind)+' 精力'+(work?'，工资和专注奖励一起发':'，学满所选时长后记课时')+'</small>';
     const warning=error?'<div class="ac-warn">'+error+(!away&&locked?button('unlock','去学习 ›'):'')+'</div>':'';
     const slots=[25,50].map(n=>'<button data-do="start" data-arg="'+n+'"'+(error?' disabled':'')+'>'+
-      '<b>专注 '+n+' 分钟</b><span>休息 '+n/5+' 分钟</span><small>经验 +'+n*.8+' · 币 +'+n*.4+'</small></button>').join('');
+      '<b>专注 '+n+' 分钟</b><span>休息 '+n/5+' 分钟</span>'+
+      (plain?'':'<span class="ac-credit">'+credit(s,p,n).label+'</span>')+
+      '<small>经验 +'+n*.8+' · 币 +'+n*.4+'</small></button>').join('');
     return '<div class="ac-class">'+picker+warning+'<div class="ac-slots">'+slots+'</div>'+
       '<small class="center">点选时长开始，专注结束自动休息</small></div>';
   }
@@ -209,7 +219,7 @@
       '<small>累计学习 '+t.minutes+(r.time&&!last?' / '+r.time[n+1]:'')+' 分钟 · 打工 '+t.workMinutes+' 分钟</small></div>'+
       (!t.passed?'<div class="ac-quiz"><small>入学小考 · 答对得 2 币</small><b>'+q[0]+'</b><div>'+button('quiz',q[1],0)+button('quiz',q[2],1)+'</div></div>':'')+
       '<details><summary>各级晋升条件与工资</summary>'+r.titles.map((title,j)=>'<div><b>'+title+'</b><span>'+r.lessons[j]+' 节 · '+r.jobs[j]+' 班'+(r.time?' · 学习 '+r.time[j]+' 分钟':'')+'</span><b>'+wages[j]+' 币</b></div>').join('')+
-      '<p>五条路线各自累计。每个专业学完一节课就能打工，晋升后从下一班起涨工资。</p></details></div>';
+      '<p>五条路线各自累计。每个专业学完一节课就能打工。50 分钟记两班，按本轮开始时的职级领两份工资。晋升后从下一轮起涨工资。</p></details></div>';
   }
   (globalThis.PigModules??={}).academy={names,restore,act,advance,cost,focusStart,focusDone,focusCancel,render,bind,handle,plan,rank};
 })();
