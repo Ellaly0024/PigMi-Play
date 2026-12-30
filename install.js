@@ -7,10 +7,33 @@
  const initial=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
    ?'ios':/Android/i.test(ua)?'android':'desktop';
  let promptEvent=null,added=false;
+ const root=document.documentElement;
+ function measureHome(){
+   // Avoid counting the home indicator twice when WebKit has already
+   // withheld a status-bar-sized strip. Never extend taps under the OS.
+   const top=parseFloat(getComputedStyle(root).getPropertyValue('--status-top'));
+   const box=get('game').getBoundingClientRect();
+   const gap=screen.height-box.height;
+   root.classList.toggle('ios-short',top>32&&Math.abs(screen.width-box.width)<2&&Math.abs(gap-top)<2);
+ }
+ const homeObserver=initial==='ios'&&'ResizeObserver' in window?new ResizeObserver(measureHome):null;
 
  function syncMode(){
    const home=added||navigator.standalone||display.matches||location.protocol==='file:';
-   document.documentElement.classList.toggle('on-home',!!home);
+   root.classList.toggle('on-home',!!home);
+   const iosHome=initial==='ios'&&(navigator.standalone===true||display.matches);
+   root.classList.toggle('ios-home',iosHome);
+   if(iosHome){
+     homeObserver?.observe(get('game'));
+     window.addEventListener('pageshow',measureHome);
+     window.addEventListener('resize',measureHome);
+     measureHome();
+   }else{
+     homeObserver?.disconnect();
+     window.removeEventListener('pageshow',measureHome);
+     window.removeEventListener('resize',measureHome);
+     root.classList.remove('ios-short');
+   }
    const note=get('save-note');
    if(note)note.textContent=home?'进度保存在这台设备的应用里':'进度保存在当前浏览器';
    if(home&&guide.open)guide.close();

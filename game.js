@@ -12,6 +12,8 @@ let ui={};
 const art='./assets/';
 const outfits=['原来的我','小厨师','小黄鸭','小巫师','小草莓','小绅士','小水手','小侦探','小恐龙','小博士','实验服'];
 const icons={
+ feed:'<g stroke="#bd6328" stroke-width="1.25" fill="#ffb241"><path d="M10 11C5 11 1 18 2 24Q2 27 5 25L12 20ZM22 11C27 11 31 18 30 24Q30 27 27 25L20 20Z"/><path d="M13 9Q5 7 5 16Q6 21 13 22ZM19 9Q27 7 27 16Q26 21 19 22Z" fill="#ffcf64"/><path d="M9 10C9 5 23 5 23 10L20 20Q19 24 13 22Q12 22 9 10Z" fill="#ffae35"/><path d="M12 10Q15 8 19 9M8 12L7 14M24 12L25 14" stroke="#fff4bc" stroke-width="2"/></g>',
+ bath:'<g stroke-width="1.35"><path d="M8 23L7 27M24 23L25 27" stroke="#845876" stroke-width="2.6"/><path d="M4 15Q4 9 9 10C8 4 18 3 19 9Q24 7 25 13Q28 13 28 16Z" fill="#fffdf6" stroke="#629bb5"/><circle cx="24" cy="5" r="2.4" fill="#eaffff" stroke="#629bb5"/><circle cx="6" cy="6" r="1.45" fill="white" stroke="#629bb5"/><path d="M4 16L6 22Q7 25 11 25H21Q25 25 26 22L28 16Z" fill="#f48caa" stroke="#ad516e"/><rect x="2" y="14" width="28" height="4" rx="2" fill="#ffcad5" stroke="#ad516e"/><path d="M9 20L10 22H14" stroke="#fff2e9" stroke-width="1.8"/></g>',
  town:'<path fill="#ffe3aa" d="M4 13h24v15H4z"/><path fill="#ff9680" d="M2 11l5-8h18l5 8v2a4 4 0 0 1-7 2 4 4 0 0 1-7 0 4 4 0 0 1-7 0 4 4 0 0 1-7-2z"/><path d="M9 11l2-8m5 8V3m7 8-2-8"/><path fill="#ade5cb" d="M9 28v-8h6v8m4-8h5v4h-5z"/>',
  home:'<path d="M4 14L16 4l12 10v12a2 2 0 0 1-2 2h-7V18h-6v10H6a2 2 0 0 1-2-2Z" fill="#8cd6b4"/><path d="M2 15L16 3l14 12"/>',
  bay:'<path d="M2 21q4 5 9 0 5 5 10 0 5 5 9 0M4 27q3 4 7 0 5 5 10 0 4 4 7 0"/><circle cx="16" cy="13" r="7" fill="#ffcc62"/><path d="M16 1v2m9 2-2 2M7 5l2 2M4 14h1m22 0h1"/>',
@@ -27,7 +29,7 @@ function glyph(id) {
 }
 function sprite(i){return '<i class="sprite" style="background-position:'+(i%4)*100/3+'% '+Math.floor(i/4)*50+'%"></i>'}
 const stats=[['full','饱腹','#f4a044'],['joy','开心','#ff898a'],['energy','精力','#77bc73'],['clean','清洁','#5ebbd3']];
-const actions=[['feed','喂食',sprite(2),'#ffe0a5','#e9b66b'],['bath','洗澡',sprite(6),'#bcebf1','#7dcbd5'],['nap','休息',glyph('nap'),'#e1dafa','#b4a0da'],['dress','换装',glyph('dress'),'#ffd1c4','#eb9f8c']];
+const actions=[['feed','喂食',glyph('feed'),'#ffe0a5','#e9b66b'],['bath','洗澡',glyph('bath'),'#bcebf1','#7dcbd5'],['nap','休息',glyph('nap'),'#e1dafa','#b4a0da'],['dress','换装',glyph('dress'),'#ffd1c4','#eb9f8c']];
 $('stats').innerHTML=stats.map(([id,name,color])=>'<div class="stat" style="--color:'+color+'"><div class="lin">'+name+'<b id="'+id+'"></b></div><i class="bar"><i id="'+id+'Bar"></i></i></div>').join('');
 $('nav').innerHTML=[['home','小窝'],['bay','海湾'],['town','小镇'],['focus','专注'],['logs','手账']].map(([id,name])=>'<button class="nav-item" data-do="'+id+'" id="nav-'+id+'">'+glyph(id)+name+'</button>').join('');
 $('nav-logs').insertAdjacentHTML('beforeend','<i id="book-bead" class="bead" hidden></i>');
@@ -162,7 +164,7 @@ function closePanel(){
  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;
 }
 function refreshStatus(){
- const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.3':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
+ const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.4':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
 }
 function openPanel(key,from='',keep=false){
  if(key!==dialog)ui={};
