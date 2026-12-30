@@ -1,0 +1,47 @@
+/* A loose sheet of lined cream paper. Only PigMi's own writing is in pen. */
+.jr-tabs,.jr-nav,.jr-actions,.jr-nav label,.jr-state,.jr-sign,.jr-actions button{display:flex;align-items:center}
+.jr-tabs{background:#f1e3cd;border-radius:17px;padding:4px;gap:4px}
+.jr-tabs button{flex:1;min-height:37px;color:#896248;font-size:14px;border-radius:13px}
+.jr-tabs [aria-pressed=true]{background:#fffdf6;color:#197366;box-shadow:0 2px 3px #88593216}
+#body .jr-nav{justify-content:space-between;margin:7px 0}
+.jr-nav label{position:relative;gap:8px;padding:9px;color:#71543c;font-weight:700;font-size:14px}
+.jr-nav input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:none;cursor:pointer}
+.jr-nav button{line-height:1;font:29px/1 system-ui;color:#8b613d;width:43px;height:40px;border-radius:14px}
+.jr-nav button:disabled{opacity:.26}
+.jr-nav button:not(:disabled){background:#ffebca}
+#body .jr-paper{
+ --wash:#f8bc76;--shade:#b47537;--step:32px;--letter:clamp(19px,5.3vw,23px);
+ position:relative;margin:7px 1px 0 3px;
+ background:radial-gradient(ellipse at top left,#ffefcb66,transparent 57%),#fffefa;
+ border:1px solid #e4cfaf;border-radius:7px 15px 14px 6px;
+ padding:14px 15px 13px 26px;isolation:isolate;
+ box-shadow:0 3px 0 -1px #fffdf5,0 4px 0 -1px #e4caac,0 6px 0 -2px #fff7e4,0 8px 0 -3px #e4caac,0 9px 14px #633a2012;
+}
+#body .jr-garden,#body .jr-room{--wash:#a2d9a4;--shade:#46754c}
+#body .jr-study,#body .jr-fish{--wash:#88d3df;--shade:#317384}
+#body .jr-travel,#body .jr-care{--wash:#ffa89d;--shade:#b34e54}
+#body .jr-quiet{--wash:#cbb7ed;--shade:#73518b}
+.jr-paper:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:20px;background:radial-gradient(circle at 8px 11px,#f4e3ca 2.4px,#d7bfa0 2.8px,transparent 3.5px) 1px 0/14px 24px repeat-y;border-right:1px solid #fcdfd5}
+.jr-words{font-family:PigLetter,'Kaiti SC',cursive;font-weight:500}
+.jr-words i{font-style:normal;display:inline-block;transform-origin:center;white-space:pre;letter-spacing:.01em}
+.jr-state{justify-content:space-between;color:var(--shade);font-size:11px;letter-spacing:.4px;height:17px}
+.jr-state i{border:1.6px solid var(--shade);padding:1px 4px 2px;transform:rotate(8deg);border-radius:6px;font:500 16px/18px PigLetter,cursive}
+#body .jr-paper h3{color:#533b30;line-height:1.4;font-size:clamp(21px,6vw,26px);margin:8px 0 13px;transform:rotate(-1.1deg)}
+.jr-paper h3 span{background:linear-gradient(transparent 72%,var(--wash) 73%,var(--wash) 87%,transparent 90%)}
+.jr-picture{position:relative;background:white;border:4px solid #fff;box-shadow:0 1px 5px #673d252f;transform:rotate(.85deg);margin:0 1px 14px}
+.jr-picture:after,.jr-picture:before{position:absolute;content:"";width:22%;height:14px;z-index:1;background:radial-gradient(white 1.3px,transparent 1.5px) 0 0/9px 9px,var(--wash);opacity:.78;transform:rotate(-16deg);left:-6px;top:-3px}
+.jr-picture:after{top:auto;bottom:-3px;right:-7px;left:auto;transform:rotate(-19deg)}
+.jr-lines{background:repeating-linear-gradient(transparent 0,transparent calc(var(--step) - 1px),#bad9deaa calc(var(--step) - 1px),#bad9deaa var(--step))}
+#body .jr-lines p{color:#363a4a;font-size:var(--letter);line-height:var(--step);margin:0;padding:0}
+.jr-sign{color:#c36d64;margin-top:11px;justify-content:flex-end;gap:6px}
+.jr-sign>span{font-size:10px;color:#927961;letter-spacing:.4px;margin-right:auto}
+.jr-sign b{font-size:22px;transform:rotate(-5deg);color:var(--shade)}
+.jr-sign svg{transform:rotate(12deg);width:31px}
+.jr-sketch{margin-top:9px;background:#fdf3da;border-radius:10px;position:relative}
+.jr-sketch small{position:absolute;top:4px;left:8px;font-size:10px;color:#977453}
+.jr-sketch svg{width:100%;height:auto}
+#body .jr-actions{justify-content:space-between;margin-top:16px;font-size:12px;color:#906d58;padding-left:5px}
+.jr-actions button{background:#d9f1e3;min-height:42px;padding:6px 12px;gap:6px;font-size:14px;color:#167766;border-radius:17px;box-shadow:0 2px #aad7c2}
+#nav-logs .bead{outline:2px solid white}
+@media(max-width:360px){#body .jr-paper{--letter:18px;--step:29px;padding-right:9px}.jr-sign>span{font-size:9px}.jr-actions span{font-size:11px}}
+@media(max-height:700px){#body .jr-paper{--step:29px;--letter:18px}.jr-picture{margin:0 5% 11px}.jr-paper .jr-sign{margin-top:5px}}

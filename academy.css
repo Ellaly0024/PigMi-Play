@@ -1,0 +1,56 @@
+.ac{display:grid;gap:11px;font-size:15px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ac small{display:block;font-size:12px;line-height:1.55;font-weight:500;color:#896448}
+.ac-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.ac-tabs button{min-width:0;font-size:13px;background:#fffdf8;border:1px solid #eedbb9;padding:4px 1px 7px;border-radius:17px;color:#744731;box-shadow:0 2px #f3e2c6}
+.ac-tabs button.picked{border-color:#208b7d;color:#0a705e;background:#e0f5e8;box-shadow:0 2px #188678,inset 0 0 0 1px #188678}
+.ac-tabs img{object-fit:contain;width:88%;max-width:64px;aspect-ratio:1;margin:0 auto 3px}
+.ac-book,.ac-class,.ac-quiz,.ac-now,.ac details,.ac-work{position:relative;border-radius:19px;background:#fffdf8;border:1px solid #efdebe;padding:13px 14px}
+.ac-book{--paper:#ffecd1;--seal:#ad5325;--edge:#ebc494;--grid:#a9742210;background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(120deg,#fffdf5,var(--paper));border-color:var(--edge);padding:15px 15px 13px;border-inline-start:5px solid var(--seal);overflow:hidden}
+.ac-book::after{position:absolute;content:"";top:0;right:0;width:15px;height:15px;background:linear-gradient(45deg,var(--edge) 50%,#fff9 50%)}
+.ac-1{--paper:#daefff;--edge:#aad2e6;--seal:#236998}
+.ac-2{--paper:#fce1ce;--edge:#edbd9f;--seal:#96472f}
+.ac-3{--paper:#d7f3e6;--edge:#a2dbc6;--seal:#0d7967}
+.ac-4{--paper:#f0e3ff;--edge:#ccbce8;--seal:#70539a}
+.ac-top,.ac-numbers,.ac-road,.ac-work,.ac-now>div,.ac-now>span,.ac details>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ac-top strong{font-size:18px;color:var(--seal)}
+.ac-top b{border:1px dashed var(--edge);background:#fff9;color:var(--seal);border-radius:50px;font-size:13px;padding:3px 9px}
+.ac-road{gap:0;margin:11px 0 9px}
+.ac-road span{font-size:13px;position:relative;flex:auto;text-align:center;font-weight:700;color:#7e6953;background:#fff9;border:1px solid var(--edge);border-radius:9px;padding:4px 0}
+.ac-road span+span{margin-left:10px}
+.ac-road span+span:before{content:"";position:absolute;right:100%;width:11px;top:50%;height:2px;background:var(--edge)}
+.ac-road .lit{background:var(--seal);color:white;border-color:var(--seal)}
+.ac-numbers{font-size:13px;font-weight:600;color:var(--seal);flex-wrap:wrap}
+.ac-book small{margin-top:4px}
+.ac-class small,.ac-work small{margin-top:4px}
+.ac-slots,.ac-quiz>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 3px}
+.ac-slots button,.ac-now button,.ac-quiz button{font-size:14px;min-height:44px;border-radius:14px;color:#764a28;background:#ffedc7;box-shadow:0 2px #edcb92}
+.ac-slots button{padding:8px 0;background:#198a79;color:#fff;box-shadow:0 3px #0b6358}
+.ac-slots button:first-child{background:#d9f2ea;color:#0e7062;box-shadow:0 3px #9dcfbf}
+.ac-slots small{margin-top:1px;color:inherit;font-size:12px;opacity:.94}
+.ac-work,.ac-now{font-size:15px;text-align:left;width:100%}
+.ac-work b{font-size:14px;color:#9e5326}
+.ac-work.locked{background:#f8eedf;color:#896d53;border-style:dashed;border-color:#e3be93}
+.ac-work.locked b{color:inherit}
+.ac-now{background:#e1f4ec;border-color:#b1e1d4;color:#0e7263;line-height:1.65}
+.ac-now strong{font-size:24px;font-variant-numeric:tabular-nums}
+.ac-now button{width:100%;margin-top:8px}
+.ac-now>button{background:#fffdf7;box-shadow:none;font-size:13px}
+.ac-quiz{background:#fff4dc;border-style:dashed;border-color:#dfb475}
+.ac-quiz small{color:#ad5a2d;font-weight:700;margin-bottom:5px}
+.ac-quiz>div{grid-template-columns:1fr 1fr}
+.ac-quiz button{background:#fffdf8;padding:3px}
+.ac details{font-size:13px;line-height:1.6}
+.ac details>div{padding:6px 0;border-top:1px dashed #e7cdab}
+.ac summary{cursor:pointer;font-size:14px;font-weight:700;color:#88532e}
+.ac details[open] summary{margin-bottom:8px}
+@media(max-width:360px){
+  .ac{font-size:14px;gap:9px}
+  .ac-tabs{gap:3px}
+  .ac-book,.ac-class,.ac-quiz,.ac-now,.ac details,.ac-work{padding:10px}
+  .ac-work{font-size:14px}
+  .ac-tabs button,.ac-numbers,.ac details{font-size:12px}
+  .ac-tabs button{border-radius:12px}
+  .ac-slots{gap:6px}
+  .ac-road span+span{margin-left:6px}
+  .ac-road span+span:before{width:7px}
+}

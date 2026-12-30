@@ -1,0 +1,13 @@
+{
+  "name": "猪咪",
+  "short_name": "猪咪",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff2d9",
+  "theme_color": "#fff2d9",
+  "icons": [{"src":"./icon.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]
+}

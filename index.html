@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="猪咪">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#fff2d9">
+<title>猪咪</title>
+<meta name="description" content="领养一只会写日记的小猪，和它去海湾钓鱼、种草莓、布置小窝。">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="猪咪 · 带一只小猪回家">
+<meta property="og:description" content="给小猪取个名字，和它过自己的小日子。">
+<link rel="apple-touch-icon" sizes="180x180" href="./pigmi-touch.png">
+<link rel="icon" type="image/png" href="./pigmi-touch.png">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./adopt.css">
+<style>
+#boot{position:fixed;z-index:15;inset:0;display:grid;align-content:center;justify-items:center;text-align:center;background:#fff5e5;color:#775137;gap:14px;font-size:15px;font-weight:600;padding:24px}
+#boot img{width:96px;border-radius:28px;box-shadow:0 6px 12px #73461721}
+#boot button{background:#168675;color:white;padding:12px 22px;border-radius:18px}
+</style>
+</head>
+<body>
+<section id="welcome" hidden aria-labelledby="welcome-title">
+  <div class="meadow">
+    <div class="little-friend">
+     <div class="greeting" id="greeting" aria-live="polite">喵～我可以跟你回家吗？</div>
+     <button id="hello" aria-label="摸摸猪咪"><img src="./assets/wink.gif" alt="挥蹄的猪咪" draggable="false"></button>
+    </div>
+  </div>
+  <form id="adoption" autocomplete="off">
+   <h1 id="welcome-title">领养猪咪</h1>
+   <p>从今天起，一起过小日子吧。</p>
+   <div class="name-line">
+    <label for="pet-name">昵称</label>
+    <input id="pet-name" placeholder="猪咪" type="text" maxlength="20" enterkeyhint="done" spellcheck="false">
+    <button type="button" id="roll" aria-label="随机取名"><svg viewBox="0 0 32 32" width="29" aria-hidden="true"><g transform="rotate(12 16 16)" fill="currentColor"><rect x="4" y="4" width="24" height="24" rx="6" fill="#fff3d4" stroke="currentColor" stroke-width="2"/><circle cx="10.5" cy="10.5" r="2.1"/><circle cx="21.5" cy="10.5" r="2.1"/><circle cx="16" cy="16" r="2.1"/><circle cx="10.5" cy="21.5" r="2.1"/><circle cx="21.5" cy="21.5" r="2.1"/></g></svg></button>
+   </div>
+   <p role="alert" id="name-error" hidden></p>
+   <button type="submit" id="adopt"><svg width="22" viewBox="0 0 28 26" aria-hidden="true"><path d="M14 24C11 21 2 15 2 8C2 1 11 0 14 6C18 0 26 1 26 8C26 15 18 21 14 24Z" fill="#fff9db"/></svg>带它回家</button>
+   <div class="local-note">进度只存在当前浏览器 <button id="how" aria-expanded="false" aria-controls="install-help" type="button">添加到主屏幕</button></div>
+   <p id="install-help" hidden>iPhone 请先在 Safari 里点「分享 → 添加到主屏幕」，再从新图标领养。安卓可在浏览器菜单里选择安装。每次从同一入口玩，才能接着上次的进度。</p>
+  </form>
+</section>
+<main id="game" hidden>
+ <section id="scene" aria-label="猪咪的小窝">
+  <div id="room"></div><div id="myRoom" hidden aria-hidden="true"></div><div id="sky"></div><div class="shade"></div>
+  <div id="dust" aria-hidden="true"></div>
+  <header>
+   <button class="user glass" data-do="profile" aria-label="我的猪咪和昵称">
+    <img src="./icon.png" alt=""><span class="identity"><span class="lin"><b id="name">猪咪</b><em id="level">Lv.1</em></span><i class="bar"><i id="xp"></i></i></span>
+   </button>
+   <button class="purse glass" data-do="buy" aria-label="猪咪币和小卖部"><i class="gold"></i><b id="coins">30</b><i class="plus">+</i></button>
+   <button class="sun glass" data-do="light" aria-label="调整小窝光线"></button>
+  </header>
+  <div id="mission">
+   <button class="wish glass" data-do="wish"><i class="medal">★</i><strong id="wishTitle"></strong><span id="prize"></span></button>
+   <button id="clock" class="glass" data-do="focus" hidden></button>
+  </div>
+  <div id="speech" role="status"></div>
+  <div id="animal">
+    <i id="shadow"></i>
+    <button id="pig" aria-label="摸摸猪咪，可以左右拖动"><img id="fur" alt="猪咪" src="./assets/portrait.png" draggable="false"></button>
+    <div id="fx"></div>
+  </div>
+  <div id="pond" hidden><i class="ripple"></i><i class="float"></i></div>
+ </section>
+ <section id="panel" aria-label="照顾猪咪">
+   <div id="stats"></div>
+   <div id="care" class="actions"></div>
+   <div id="dock" hidden>
+     <button id="rod" class="primary" data-do="cast">抛竿钓鱼</button>
+     <button class="sub" data-do="fishbook">我的鱼册</button>
+   </div>
+   <nav id="nav" aria-label="猪咪"></nav>
+   <div id="notice" role="status" hidden></div>
+ </section>
+ <div id="veil" hidden>
+  <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="handle"></div>
+    <div class="top"><button class="back" data-do="back" aria-label="返回">‹</button><h2 id="title"></h2><button class="close" data-do="close" aria-label="关闭">×</button></div>
+    <div id="body"></div>
+    <div id="tip" role="status" hidden></div>
+  </section>
+ </div>
+</main>
+<div id="boot" role="status"><img src="./icon.png" alt=""><span>猪咪在准备小镇…</span></div>
+<script>
+// Bound concurrent HTTP requests on the private preview. Local WKWebView uses the same files.
+(async()=>{
+ const boot=document.getElementById('boot');
+ async function asset(name,attempt=0){
+   const css=name.endsWith('.css'),tag=document.createElement(css?'link':'script');
+   if(css){tag.rel='stylesheet';tag.href='./'+name}else tag.src='./'+name;
+   const loaded=await new Promise(resolve=>{
+     tag.onload=()=>resolve(true);tag.onerror=()=>resolve(false);document.head.appendChild(tag);
+   });
+   if(loaded)return;
+   tag.remove();
+   if(attempt>=3)throw new Error('Incomplete game files');
+   await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+   return asset(name,attempt+1);
+ }
+ try{
+   for(const pair of [['room.js','town.css'],['garden.js','garden.css'],['academy.js','academy.css'],['travel.js','travel.css'],['ink.js','ink.css'],['journal.js','lettering.css'],['doodles.js','journal.css'],['notebook.js','life.js'],['town.js']])
+     await Promise.all(pair.map(file=>asset(file)));
+   await asset('adopt.js');
+   const requested=await PigWelcome.start();
+   document.getElementById('game').hidden=false;
+   window.pigWelcomeName=requested;
+   await asset('game.js');
+   if(!document.getElementById('nav-town'))throw Error('Not ready');
+   boot.remove();
+ }catch{
+   boot.hidden=false;
+   boot.querySelector('span').textContent='小窝还没准备好，请检查网络后重试。';
+   const retry=document.createElement('button');retry.textContent='再试一次';retry.onclick=()=>location.reload();boot.appendChild(retry);
+ }
+})();
+</script>
+</body>
+</html>
