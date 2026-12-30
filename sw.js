@@ -1,5 +1,5 @@
 'use strict';
-const version='little-days-adopt-7';
+const version='little-days-adopt-8';
 const shell=['./','./index.html','./app.webmanifest','./icon.png','./pigmi-touch.png','./life.js','./adopt.css','./adopt.js','./game.js','./style.css',
  './install.js','./icon-192.png','./icon-512.png',
  './journal.js','./notebook.js','./journal.css','./doodles.js','./ink.js','./ink.css','./lettering.css',
