@@ -8,18 +8,29 @@ const shell=['./','./index.html','./app.webmanifest','./icon.png','./pigmi-touch
 const art=['room.webp','planters.webp','study.webp','holiday.webp',...Array.from({length:12},(_,i)=>'decor'+i+'.webp'),'bay.webp','dawn.webp','day.webp','sunset.webp','twilight.webp','night.webp','portrait.png',...Array.from({length:9},(_,i)=>'suit'+(i+1)+'.png'),'lab-coat.png','code.gif','nap.gif','stretch.gif','items.webp','wink.gif','bounce.gif','dance.gif','run.gif'].map(x=>'./assets/'+x);
 const files=shell.concat(art);
 const urls=new Set(files.map(file=>new URL(file,self.location.href).href));
+const fontURL=new URL('./lettering.css',self.location.href).href;
+async function prepare(cache,file){
+ const optional=file==='./lettering.css';
+ const media=optional||file.startsWith('./assets/');
+ for(let retry=0;;retry++){
+   // Slow artwork should not cause a second download of its successful neighbours.
+   const abort=new AbortController();
+   const timer=setTimeout(()=>abort.abort(),optional?8000:30000);
+   try{
+     await cache.add(new Request(file,{cache:media?'default':'reload',signal:abort.signal}));
+     return;
+   }catch(error){
+     if(optional)return; // System fonts work offline. Retry the font on a later visit.
+     if(retry>=3)throw error;
+   }finally{clearTimeout(timer)}
+   await new Promise(r=>setTimeout(r,(retry+1)*400));
+ }
+}
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version);
- // Keep the previous release active until every offline request has succeeded.
+ // Keep the previous release active until every required resource is available.
  for(let i=0;i<files.length;i+=3){
-   const batch=files.slice(i,i+3);
-   for(let retry=0;;retry++){
-     try{await cache.addAll(batch.map(file=>new Request(file,{cache:'reload'})));break}
-     catch(e){
-       if(retry>=3)throw e;
-       await new Promise(r=>setTimeout(r,(retry+1)*400));
-     }
-   }
+   await Promise.all(files.slice(i,i+3).map(file=>prepare(cache,file)));
  }
  await self.skipWaiting();
 })()));
@@ -38,10 +49,21 @@ self.addEventListener('fetch',event=>{
  const key=page?home.href:req.url;
  if(!urls.has(key))return;
  event.respondWith((async()=>{
-   const cache=await caches.open(version);
-   const hit=await cache.match(key); if(hit)return hit;
-   const response=await fetch(req);
-   if(response.ok&&!page)await cache.put(key,response.clone());
+   let cache;
+   try{
+     cache=await caches.open(version);
+     const hit=await cache.match(key);if(hit)return hit;
+   }catch{ /* Cache storage can be unavailable even when the network works. */ }
+   let response;
+   if(key===fontURL){
+     // This optional sheet may not be cached after an interrupted install.
+     // An empty response leaves the system font in place without caching a failure.
+     try{response=await fetch(req)}catch{}
+     if(!response?.ok)return new Response('',{headers:{'Content-Type':'text/css','Cache-Control':'no-store'}});
+   }else response=await fetch(req);
+   if(cache&&response.ok&&!page){
+     try{await cache.put(key,response.clone())}catch{ /* Still deliver the original response on a full device. */ }
+   }
    return response;
  })());
 });

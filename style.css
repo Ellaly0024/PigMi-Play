@@ -11,8 +11,9 @@ button:disabled{opacity:.6}
 i,em{font-style:normal;display:inline-block}
 img,svg{display:block;pointer-events:none}
 h2,h3,p{margin:0}
-#game{position:relative;width:100%;height:100vh;height:100dvh;margin:auto;max-width:550px;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;background:#fff1d9;box-shadow:0 0 65px #74432833}
-#scene{--size:min(50vw,31dvh,220px);position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden}
+#game{position:relative;width:100%;height:var(--browser-height,100vh);height:100dvh;margin:auto;max-width:550px;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;background:#fff1d9;box-shadow:0 0 65px #74432833}
+#scene{--size:min(50vw,31vh,220px);position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden}
+@supports (height:100dvh){#scene{--size:min(50vw,31dvh,220px)}}
 #room,#sky,.shade,#dust{position:absolute;inset:0 0 0;pointer-events:none;z-index:-2}
 #room,#sky{background-position:39% center;background-size:cover;transition:opacity .6s}
 #room{background-image:url(assets/day.webp)}
@@ -50,6 +51,7 @@ header,#mission{display:flex;align-items:center;padding:var(--cap) 4.2% 0;gap:9p
 #speech.fresh{animation:say .24s ease-out}
 @keyframes say{0%{transform:translateX(-50%) scale(.8);opacity:.3}}
 #animal{position:absolute;left:50%;bottom:6.8%;width:min(46vw,33vh,215px);width:var(--size);max-height:39%;aspect-ratio:1;transform:translateX(-50%);transition:left .55s ease;touch-action:none}
+@supports not (aspect-ratio:1){#animal{height:var(--size)}}
 #shadow{position:absolute;bottom:-1%;height:10%;width:91%;left:6%;border-radius:100%;background:#55242e65;filter:blur(4px);transform:rotate(-3deg)}
 #pig{height:100%;width:100%;display:grid;place-items:center;position:relative;touch-action:none}
 #fur{width:100%;height:100%;object-fit:contain;transform-origin:50% 97%;animation:breathe 3.6s ease-in-out infinite;filter:drop-shadow(0 3px 1px #77492b1a)}
@@ -70,8 +72,9 @@ header,#mission{display:flex;align-items:center;padding:var(--cap) 4.2% 0;gap:9p
 .stat .bar{margin-top:8px;background:#f0e2cc;height:7px}
 .actions{gap:2%;margin:0 -2% 14px}
 .actions button,.nav-item{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-size:14px}
-.tile{width:clamp(55px,15.4vw,71px);aspect-ratio:1;display:grid;place-items:center;background:var(--face);border-radius:36%;border:2px solid #fffdfa;box-shadow:0 3px 0 var(--rim),0 5px 9px #72451815,inset 0 -3px var(--rim)}
-.tile svg,.tile .sprite{width:82%;height:82%;filter:drop-shadow(0 2px 1px #8b49332e)}
+/* Give SVGs a definite square. Percentage heights in an auto-sized grid can stretch the whole panel. */
+.tile{--side:clamp(55px,15.4vw,71px);width:var(--side);height:var(--side);flex:none;display:flex;align-items:center;justify-content:center;background:var(--face);border-radius:36%;border:2px solid #fffdfa;box-shadow:0 3px 0 var(--rim),0 5px 9px #72451815,inset 0 -3px var(--rim)}
+.tile svg,.tile .sprite{flex:none;width:82%;height:82%;filter:drop-shadow(0 2px 1px #8b49332e)}
 .sprite{display:inline-block;background:url(assets/items.webp) no-repeat;background-size:400% 300%;aspect-ratio:1}
 nav{background:#fffcf4;border-top:1px solid #ebdfc8;margin:0 -5.85%;padding:10px 4.7% var(--safe);gap:1%}
 .nav-item{position:relative;color:#8f7663;font-size:12px;gap:3px;height:49px;border-radius:16px;min-width:52px}
@@ -87,7 +90,7 @@ nav{background:#fffcf4;border-top:1px solid #ebdfc8;margin:0 -5.85%;padding:10px
 .top h2{font-size:20px}
 .close,.back{border-radius:50%;font-size:26px;color:#775945;width:36px;height:36px;background:#f3e7d5;display:grid;place-items:center;line-height:1}
 .back{font-size:31px}
-#body{overflow:auto;overscroll-behavior:contain;padding:0 2px 17px;-webkit-overflow-scrolling:touch}
+#body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 17px;-webkit-overflow-scrolling:touch}
 #body>*+*{margin-top:12px}
 #body p,.muted{font-size:13px;line-height:1.65;color:#86634d;font-weight:500}
 #body h3{font-size:17px;line-height:1.65}
@@ -126,7 +129,7 @@ nav{background:#fffcf4;border-top:1px solid #ebdfc8;margin:0 -5.85%;padding:10px
 @keyframes wave{0%{opacity:0;transform:scale(.4)}40%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
 .fishpic{width:80px;max-width:98%;margin:5px auto}
 .cell.unknown .fishpic{filter:grayscale(1);opacity:.25}
-@media(max-height:735px){#panel{padding-top:12px}.tile{width:50px}#stats{padding-bottom:11px}.actions{margin-bottom:9px}nav{padding-top:5px}.nav-item{height:44px}#mission{padding-top:8px}#scene{--size:min(41vw,28vh)}#speech{font-size:14px;padding:7px 12px}#dock{min-height:76px}}
+@media(max-height:735px){#panel{padding-top:12px}.tile{--side:50px}#stats{padding-bottom:11px}.actions{margin-bottom:9px}nav{padding-top:5px}.nav-item{height:44px}#mission{padding-top:8px}#scene{--size:min(41vw,28vh)}#speech{font-size:14px;padding:7px 12px}#dock{min-height:76px}}
 @media(max-width:360px){header,#mission{gap:5px}header{padding-left:3%;padding-right:3%}.user{padding-right:9px;gap:5px}.identity{width:81px}.purse{min-width:75px}.stat{font-size:11px}}
-@media(max-height:515px) and (orientation:landscape){#game{flex-direction:row;max-width:none}#panel{align-self:stretch;width:44%;margin:0;display:flex;flex-direction:column;justify-content:center;border-radius:0;padding:12px 14px}#mission{padding-top:3px}.actions button{font-size:12px}#speech{font-size:12px}#scene{height:100%;margin-left:env(safe-area-inset-left)}#animal{width:27vh}#sheet{max-width:550px;margin:auto auto 0}}
+@media(max-height:515px) and (orientation:landscape){#game{flex-direction:row;max-width:none}#panel{align-self:stretch;width:44%;margin:0;display:flex;flex-direction:column;justify-content:center;border-radius:0;padding:12px 14px}#mission{padding-top:3px}.actions button{font-size:12px}#speech{font-size:12px}#scene{height:100%;margin-left:env(safe-area-inset-left)}#animal{--size:27vh;width:27vh}#sheet{max-width:550px;margin:auto auto 0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}

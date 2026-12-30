@@ -8,7 +8,7 @@
 .tw-heading{font-size:14px;color:#87583d;padding:0 4px}
 .tw-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;padding-bottom:6px}
 .tw-card{overflow:hidden;text-align:left;border:2px solid white;background:#fffefa;box-shadow:0 3px #e7cb9a,0 6px 10px #a1623715;border-radius:19px;min-width:0}
-.tw-pic{height:clamp(91px,14.5dvh,155px);display:block;overflow:hidden;position:relative;isolation:isolate;background-size:cover;background-position:center}
+.tw-pic{height:clamp(91px,14.5vh,155px);height:clamp(91px,14.5dvh,155px);display:block;overflow:hidden;position:relative;isolation:isolate;background-size:cover;background-position:center}
 .tw-name{padding:10px 12px 4px;font-size:16px}
 .tw-name i{color:#ac7c4f;font-size:22px;line-height:1}
 .tw-card small{display:block;padding:0 12px 12px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#886651;font-weight:500}
@@ -55,8 +55,13 @@
 #myRoom[data-phase=sunset]{filter:saturate(1.15) sepia(.15)}
 #myRoom[data-phase=dawn]{filter:brightness(1.07) saturate(.78)}
 #myRoom .rm-pig{display:none}
-#myRoom:not([hidden])~#animal{width:min(39vw,26dvh,202px);bottom:6%}
-#myRoom:not([hidden])~#speech{bottom:calc(14% + min(39vw,26dvh,202px))}
+@supports not (aspect-ratio:1){
+ .tw-plant::before,.garden-bed::before,.rm-pano::before{content:"";display:block;padding-top:100%}
+ .rm-pano::before{padding-top:50%}
+ #myRoom:not([hidden])~#animal{height:min(39vw,26vh,202px)}
+}
+#myRoom:not([hidden])~#animal{width:min(39vw,26vh,202px);width:min(39vw,26dvh,202px);bottom:6%}
+#myRoom:not([hidden])~#speech{bottom:calc(14% + min(39vw,26vh,202px));bottom:calc(14% + min(39vw,26dvh,202px))}
 @media(max-width:365px),(max-height:650px){
  .tw-card small,.tw-name{padding-left:8px;padding-right:8px}
  .tw-pic{height:86px}

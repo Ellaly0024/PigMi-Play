@@ -165,7 +165,7 @@ function fishArt(i){
 
 function closePanel(){
  if(!dialog)return;
- ui={};dialog='';returnTo='';$('veil').hidden=true;$('body').replaceChildren();
+ ui={};dialog='';returnTo='';$('veil').hidden=true;$('body').textContent='';
  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;
 }
 function refreshStatus(){
@@ -383,4 +383,5 @@ if(!native && 'serviceWorker' in navigator && window.isSecureContext){
     ready();
  }).catch(()=>{installFailed=true;ready()});
 }else if(!native){installFailed=true;refreshStatus()}
+app.setAttribute('data-ready','');
 })();

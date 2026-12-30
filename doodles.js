@@ -137,7 +137,7 @@
 
   const scenes={garden,travel,fish:fishing,study,work,room,care,snack,cuddle,quiet};
   globalThis.PigSketch=(kind,outfit,seed)=>{
-    const scene=Object.hasOwn(scenes,kind)?scenes[kind]:quiet;
+    const scene=Object.prototype.hasOwnProperty.call(scenes,kind)?scenes[kind]:quiet;
     let state=(seed|0)>>>0;
     const random=n=>{
       state=(Math.imul(state,1664525)+1013904223)>>>0;

@@ -2,6 +2,14 @@
 // Both the game and the offline worker read the version from this list.
 self.PigReleases = [
   {
+    version: '2.3.2',
+    greeting: '手账翻开啦！',
+    notes: [
+      ['小窝里的按钮变回方方的啦', '修复了部分手机上按钮被拉长、手账翻开只剩标题的问题。'],
+      ['网络慢，也能再试一次', '打开小窝时会自动重试。等得久了，可以点「重新加载」。记得用原来的入口，别清除网站数据哦。']
+    ]
+  },
+  {
     version: '2.3.1',
     greeting: '今天领双份！',
     notes: [

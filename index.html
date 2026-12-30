@@ -15,11 +15,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./pigmi-touch.png">
 <link rel="icon" type="image/png" href="./pigmi-touch.png">
 <link rel="manifest" href="./app.webmanifest">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./adopt.css">
-<script defer src="./install.js"></script>
 <style>
-#boot{position:fixed;z-index:15;inset:0;display:grid;align-content:center;justify-items:center;text-align:center;background:#fff5e5;color:#775137;gap:14px;font-size:15px;font-weight:600;padding:24px}
+[hidden],dialog:not([open]){display:none!important}
+#boot{position:fixed;z-index:15;top:0;right:0;bottom:0;left:0;display:grid;align-content:center;justify-items:center;text-align:center;background:#fff5e5;color:#775137;gap:14px;font-size:15px;font-weight:600;padding:24px}
 #boot img{width:96px;border-radius:28px;box-shadow:0 6px 12px #73461721}
 #boot button{background:#168675;color:white;padding:12px 22px;border-radius:18px}
 </style>
@@ -143,39 +141,65 @@
  <button class="primary" id="copy-game">复制猪咪链接</button>
  <div id="copy-status" role="status"></div>
 </dialog>
-<div id="boot" role="status"><img src="./icon.png" alt=""><span>猪咪在准备小镇…</span></div>
+<div id="boot" role="status"><img src="./icon.png" alt=""><span>猪咪在准备小镇…</span><button type="button" hidden>重新加载</button></div>
 <script>
-// Bound concurrent HTTP requests on the private preview. Local WKWebView uses the same files.
 (async()=>{
  const boot=document.getElementById('boot');
+ const label=boot.querySelector('span'),retry=boot.querySelector('button');
+ retry.onclick=()=>location.reload();
+ function loading(){
+   boot.hidden=false;
+   retry.hidden=true;
+   label.textContent='猪咪在准备小镇…';
+   return setTimeout(()=>{
+     label.textContent='加载有点慢，可以再等一会儿，或切换网络后重新加载。';
+     retry.hidden=false;
+   },12000);
+ }
+ let timer=loading();
  async function asset(name,attempt=0){
    const css=name.endsWith('.css'),tag=document.createElement(css?'link':'script');
    if(css){tag.rel='stylesheet';tag.href='./'+name}else tag.src='./'+name;
    const loaded=await new Promise(resolve=>{
      tag.onload=()=>resolve(true);tag.onerror=()=>resolve(false);document.head.appendChild(tag);
    });
-   if(loaded)return;
+   if(loaded&&(!css||tag.sheet))return;
    tag.remove();
    if(attempt>=3)throw new Error('Incomplete game files');
    await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
    return asset(name,attempt+1);
  }
  try{
-   for(const pair of [['room.js','town.css'],['garden.js','garden.css'],['academy.js','academy.css'],['travel.js','travel.css'],['ink.js','ink.css'],['journal.js','lettering.css'],['doodles.js','journal.css'],['reply.js','exchange.js'],['notebook.js','life.js'],['town.js']])
-     await Promise.all(pair.map(file=>asset(file)));
-   await Promise.all([asset('adopt.js'),asset('releases.js')]);
+   // Wait for complete dependency groups before reading a save. Base styles and
+   // the install helper use the same retries as all other required resources.
+   for(const group of [
+     ['style.css','adopt.css','install.js','journal.js'],
+     ['room.js','garden.js','academy.js','travel.js'],
+     ['town.css','garden.css','academy.css','travel.css'],
+     ['ink.js','ink.css','doodles.js','journal.css'],
+     ['reply.js','exchange.js','notebook.js','life.js'],
+     ['town.js','adopt.js','releases.js']
+   ])await Promise.all(group.map(file=>asset(file)));
+   if(!window.PigScreen||!window.PigReleases||!window.PigLife)throw Error('Incomplete startup');
+   // The handwriting font is cosmetic. Keep the default font on slow connections.
+   const font=document.createElement('link');
+   font.rel='stylesheet';font.href='./lettering.css';font.media='print';
+   font.onload=()=>{font.media='all'};
+   document.head.appendChild(font);
    document.dispatchEvent(new Event('pigmi-ready'));
+   clearTimeout(timer);
    const requested=await PigWelcome.start();
+   timer=loading();
    document.getElementById('game').hidden=false;
    window.pigWelcomeName=requested;
    await asset('game.js');
-   if(!document.getElementById('nav-town'))throw Error('Not ready');
+   if(!document.getElementById('game').hasAttribute('data-ready'))throw Error('Not ready');
    boot.remove();
  }catch{
    boot.hidden=false;
-   boot.querySelector('span').textContent='小窝还没准备好，请检查网络后重试。';
-   const retry=document.createElement('button');retry.textContent='再试一次';retry.onclick=()=>location.reload();boot.appendChild(retry);
- }
+   label.textContent='小窝没能完整打开。请检查网络后再试，保留原来的浏览器和网站数据。';
+   retry.hidden=false;
+ }finally{clearTimeout(timer)}
 })();
 </script>
 </body>

@@ -41,7 +41,7 @@
 .ac-slots button:first-child .ac-credit{border-color:#18867855}
 .ac-slots small{color:inherit;font-size:12px}
 .ac-plain{text-align:center}
-.ac-plain img,.ac-timer img{display:block;width:min(36vw,22dvh,150px);aspect-ratio:1;object-fit:contain;margin:0 auto 6px}
+.ac-plain img,.ac-timer img{display:block;width:min(36vw,22vh,150px);width:min(36vw,22dvh,150px);aspect-ratio:1;object-fit:contain;margin:0 auto 6px}
 .ac-plain small{margin-top:6px}
 .ac-quiz{background:#fff4dc;border-style:dashed;border-color:#dfb475}
 .ac-quiz small{color:#ad5a2d;font-weight:700;margin-bottom:5px}

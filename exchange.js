@@ -18,7 +18,7 @@ function read(raw){
   if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('Invalid letter');
   if(obj.draft!=null&&!valid(obj.draft))throw Error('Invalid draft');
   const item=obj.entry;
-  if(item&&(!valid(item.text)||!Object.hasOwn(feelings,item.kind)||
+  if(item&&(!valid(item.text)||!Object.prototype.hasOwnProperty.call(feelings,item.kind)||
      !Array.isArray(item.lines)||item.lines.length!==2||!item.lines.every(valid)))throw Error('Invalid reply');
   return obj;
 }

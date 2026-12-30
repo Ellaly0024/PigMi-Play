@@ -251,7 +251,7 @@
       return finish(false,'上一项任务还没结束，去「专注」看看吧。');
     if (op==='travel:pack' && s.focus)
       return finish(false,'专注或休息结束后，再出门旅行吧。');
-    if (parts.length===2 && Object.hasOwn(modules,parts[0])) {
+    if (parts.length===2 && Object.prototype.hasOwnProperty.call(modules,parts[0])) {
       const result = modules[parts[0]].act(s,parts[1],arg,now,{log,earn});
       if (!result?.ok) return finish(false,result?.text || '请重新选择。');
       let text = result.text || '';

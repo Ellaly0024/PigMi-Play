@@ -8,6 +8,43 @@
    ?'ios':/Android/i.test(ua)?'android':'desktop';
  let promptEvent=null,added=false;
  const root=document.documentElement;
+ // Earlier iOS browsers can parse the page but treat <dialog> as a plain element.
+ for(const card of [guide,get('news-card')]){
+   if(typeof card.showModal==='function'&&typeof card.close==='function')continue;
+   const layer=document.createElement('div');
+   layer.hidden=true;
+   layer.className='dialog-layer';
+   document.body.appendChild(layer);
+   layer.appendChild(card);
+   card.setAttribute('role','dialog');
+   card.setAttribute('aria-modal','true');
+   if(!('open' in card))Object.defineProperty(card,'open',{get:()=>card.hasAttribute('open')});
+   let previous;
+   card.showModal=()=>{
+     if(card.open)return;
+     previous=document.activeElement;
+     card.setAttribute('open','');
+     layer.hidden=false;
+     (card.querySelector('[autofocus]')||card.querySelector('button'))?.focus();
+   };
+   card.close=()=>{
+     if(!card.open)return;
+     card.removeAttribute('open');
+     layer.hidden=true;
+     if(previous?.isConnected)previous.focus();
+     card.dispatchEvent(new Event('close'));
+   };
+   layer.onclick=e=>{if(e.target===layer&&card===guide)card.close()};
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.open)card.close()});
+ }
+ // On browsers without dynamic viewport units, the address bar covers part of 100vh.
+ if(!CSS.supports('height','100dvh')){
+   const measure=()=>{if(innerHeight>0)root.style.setProperty('--browser-height',innerHeight+'px')};
+   measure();
+   window.addEventListener('resize',measure);
+   window.addEventListener('pageshow',measure);
+   window.visualViewport?.addEventListener('resize',measure);
+ }
  const heightKey='pigmi.display.height';
  let compact=false;
  try{compact=localStorage.getItem(heightKey)==='compact'}catch{}
@@ -93,7 +130,7 @@
    get('ios-save').textContent=existing
      ?'独立的网页 App 不会带上旧存档。桌面书签需要用原来的 Safari 打开。请保留原入口。'
      :'Safari 和主屏幕应用的进度分开保存。领养后记得一直从同一个图标进来哦。';
-   get('copy-status').replaceChildren();
+   get('copy-status').textContent='';
    select(initial);
    guide.showModal();
    guide.scrollTop=0;
@@ -123,7 +160,8 @@
      const field=document.createElement('input');
      field.readOnly=true;field.value=link;
      field.setAttribute('aria-label','猪咪网址');
-     status.replaceChildren('请长按下方链接复制',field);
+     status.textContent='请长按下方链接复制';
+     status.appendChild(field);
      field.focus();field.select();
    }
  };
