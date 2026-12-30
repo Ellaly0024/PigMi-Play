@@ -1,12 +1,11 @@
 (() => {
   'use strict';
 
-  const KEY = 'pigmi.little-days.v4';
-  const DIARY_KEY = 'pigmi.little-days.v3';
-  const PREVIOUS_KEY = 'pigmi.little-days.v2';
+  // Older tabs only understand numeric course links. They must not erase a
+  // selected shift or overwrite accumulated work minutes in the new save.
+  const KEY = 'pigmi.little-days.v5';
+  const saveKeys = [KEY, ...[4,3,2,1].map(v=>'pigmi.little-days.v'+v)];
   const journal = globalThis.PigJournal;
-  // Older tabs write back only fields they understand. Migrate once into a fresh key.
-  const LEGACY_KEY = 'pigmi.little-days.v1';
   const modules = globalThis.PigModules ?? {};
   const entries = Object.entries(modules);
   const MINUTE = 60_000;
@@ -88,6 +87,10 @@
         .slice(0, 40).map(({at, text}) => ({at, text: text.slice(0, 200)}));
     }
     for (const [id,mod] of entries) s[id] = mod.restore(data[id],now);
+    if (s.academy) {
+      if (s.focus?.phase !== 'work') s.academy.link = null;
+      if (s.focus) s.academy.task = null;
+    }
     journal?.start(s,data.book,now);
     return s;
   }
@@ -118,13 +121,21 @@
     } catch { return null; }
   }
 
-  function load() {
-    const now = Date.now();
-    let s;
+  function savedData() {
     try {
       const host = typeof window === 'undefined' ? globalThis : window;
-      s = restore(host.localStorage.getItem(KEY) ?? host.localStorage.getItem(DIARY_KEY) ?? host.localStorage.getItem(PREVIOUS_KEY) ?? host.localStorage.getItem(LEGACY_KEY), now);
+      for(const key of saveKeys) {
+        const raw=host.localStorage.getItem(key);
+        if(raw) return raw;
+      }
     } catch { /* Private browsing may deny storage access. */ }
+    return null;
+  }
+  const hasSave = () => !!savedData();
+
+  function load() {
+    const now = Date.now();
+    let s = restore(savedData(), now);
     if (!s && typeof window !== 'undefined') s = restore(window.littleDaysBackup, now);
     if (!s) { s = create(now); journal?.start(s,null,now); }
     advance(s, now);
@@ -153,8 +164,8 @@
   }
 
   function reserve(s) {
-    if(s.academy?.task) return s.academy.task.kind==='work'?10:5;
-    return s.focus?.phase==='work' && s.academy?.link!=null?5:0;
+    const plan = s.academy?.task || s.academy?.link;
+    return plan ? modules.academy.cost(plan.kind) : 0;
   }
 
   function advance(s, now) {
@@ -234,10 +245,10 @@
     const parts = typeof op === 'string' ? op.split(':') : [];
     const task = s.academy?.task;
     const onTrip = !s.travel?.trip?.arrived && s.travel?.trip?.end > now;
-    if (['academy:study','academy:work','focus'].includes(op) && onTrip)
+    if (op==='focus' && onTrip)
       return finish(false,'猪咪还在旅行，等它到站再开始吧。');
     if (['travel:pack','focus'].includes(op) && task)
-      return finish(false,'学院的安排还没结束，先去学院看看吧。');
+      return finish(false,'上一项任务还没结束，去「专注」看看吧。');
     if (op==='travel:pack' && s.focus)
       return finish(false,'专注或休息结束后，再出门旅行吧。');
     if (parts.length===2 && Object.hasOwn(modules,parts[0])) {
@@ -303,12 +314,15 @@
         s.energy -= 2;
         s.coins += 2;
         return finish(true, `钓到一条${fishNames[arg]}！金币 +2，经验 +1` + earn(s, 1));
-      case 'focus':
-        if (![25, 50].includes(arg)) return finish(false, '选 25 或 50 分钟吧。');
+      case 'focus': {
+        const minutes = typeof arg === 'number' ? arg : arg?.minutes;
+        if (![25, 50].includes(minutes)) return finish(false, '选 25 或 50 分钟吧。');
         if (s.focus) return finish(false, '这一轮还没结束哦。');
-        s.focus = {phase: 'work', minutes: arg, end: now + arg * MINUTE};
-        modules.academy?.focusStart?.(s,now);
-        return finish(true, `接下来的 ${arg} 分钟，我陪着你！`);
+        const start = modules.academy?.focusStart?.(s,arg);
+        if (start && !start.ok) return finish(false,start.text);
+        s.focus = {phase: 'work', minutes, end: now + minutes * MINUTE};
+        return finish(true, start?.text ? `${start.text}，一起专注 ${minutes} 分钟！` : `接下来的 ${minutes} 分钟，我陪着你！`);
+      }
       case 'stop': {
         if (!s.focus) return finish(false, pending.text ? '' : '现在没有计时哦。');
         const resting = s.focus.phase === 'rest';
@@ -364,7 +378,7 @@
     return false;
   }
 
-  const api = {foods, fishNames, load, latest, nickname, act, refresh, reserve, readPage, draw, key: KEY};
+  const api = {foods, fishNames, load, latest, hasSave, nickname, act, refresh, reserve, readPage, draw, key: KEY};
   if (typeof window !== 'undefined') window.PigLife = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

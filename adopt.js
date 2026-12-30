@@ -1,9 +1,7 @@
 (() => {
  'use strict';
  const el=id=>document.getElementById(id);
- function saved(){
-   try {return !!localStorage.getItem(PigLife.key)} catch {return false}
- }
+ const saved=()=>PigLife.hasSave();
  async function start(){
    const welcome=el('welcome');
    if(saved()){welcome.remove();return null}

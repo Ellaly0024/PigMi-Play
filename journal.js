@@ -29,7 +29,8 @@ function note(s,at,text='',op=''){
  const hit=(k,n=1)=>{a[k]=Math.min(100000,(a[k]||0)+n)};
  let m;
  if(m=/^一起专注了 (25|50) 分钟/.exec(text))hit('focus',Number(m[1]));
- else if(m=/^钓到一条([\u3400-\u9fff]{1,8})/.exec(text)){hit('fish');a.catch=m[1]}
+ // A single completion can contribute both focus minutes and an academy activity.
+ if(m=/^钓到一条([\u3400-\u9fff]{1,8})/.exec(text)){hit('fish');a.catch=m[1]}
  else if(m=/^收到([\u3400-\u9fff]{1,12})的明信片和([\u3400-\u9fff]{1,12})/.exec(text)){hit('travel');a.city=m[1];a.gift=m[2]}
  else if(text.startsWith('一封旅行来信'))hit('letter');
  else if(op==='travel:pack'||/^带上.+出发啦/.test(text))hit('trip');
@@ -39,8 +40,8 @@ function note(s,at,text='',op=''){
  else if(m=/^添了一件([\u3400-\u9fff]{1,10})/.exec(text)){hit('furniture');a.decor=m[1]}
  else if(op==='room:move'||op==='room:home'||op==='room:place')hit('furniture');
  else if(m=/^啊呜(?:一口|，自己种的)(苹果|小蛋糕|草莓|西瓜|饭团)/.exec(text)){a.dish=m[1];hit('feed')}
- else if(m=/^(面包房|灯塔|侦探社|研究室|天文台) · .*，工资 \+/.exec(text)){hit('work');a.job=m[1]}
- else if(/^(烘焙|航海|侦探|学术|占星)课 · .*，完成 1 节课/.test(text))hit('study');
+ else if(m=/(?:^| )(面包房|灯塔|侦探社|研究室|天文台) · .*，工资 \+/.exec(text)){hit('work');a.job=m[1]}
+ else if(/(?:^| )(烘焙|航海|侦探|学术|占星)课 · .*，完成 1 节课/.test(text))hit('study');
  else if(op==='academy:quiz'||text.includes('入学小考答对'))hit('quiz');
  else if(op==='pet'||text.startsWith('摸摸小耳朵'))hit('pet');
  else if(op==='bath'||text.startsWith('泡泡飞走'))hit('bath');

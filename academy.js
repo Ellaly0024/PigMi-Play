@@ -1,6 +1,5 @@
 (() => {
   'use strict';
-  const minute = 60_000;
   const names = ['烘焙师','航海员','侦探','搞学术','占星师'];
   const fields = ['烘焙','航海','侦探','学术','占星'];
   const places = ['面包房','灯塔','侦探社','研究室','天文台'];
@@ -32,10 +31,23 @@
   const rules = i => i===3 ? academic : regular;
   const valid = i => Number.isInteger(i) && i>=0 && i<names.length;
   const count = n => Number.isSafeInteger(n) && n>=0 && n<=1e9 ? n : 0;
-  const duration = k => k==='work' ? 10 : 5;
+  const cost = k => k==='work' ? 10 : 5;
   const picture = i => '<img src="./assets/'+uniforms[i]+'.png" alt="">';
-  const subject = (i,t,k) => k==='work' ? shifts[i][t.jobs%shifts[i].length] :
-    lessons[i][t.lessons%6]+(t.lessons>=6 ? ' · 第'+(1+Math.floor(t.lessons/6))+'轮' : '');
+  const options=(id,kind)=>kind==='work'?shifts[id]:lessons[id];
+  function assignment(tracks,id,kind,subject){
+    if(!valid(id)||!['study','work'].includes(kind))return null;
+    const size=options(id,kind).length,t=tracks[id];
+    if(subject==null)subject=(kind==='work'?t.jobs:t.lessons)%size;
+    return Number.isInteger(subject)&&subject>=0&&subject<size?{id,kind,subject}:null;
+  }
+  const subject=plan=>options(plan.id,plan.kind)[plan.subject];
+  const location=plan=>plan.kind==='work'?places[plan.id]:fields[plan.id]+'课';
+  function check(s,plan){
+    if(!plan)return '重新选一下课程或工作吧。';
+    if(plan.kind==='work'&&!s.academy.tracks[plan.id].lessons)return '先在这门专业学完一节课吧。';
+    if(s.energy<cost(plan.kind))return '精力不够，先回小窝打个盹吧。';
+    return '';
+  }
   function rank(i,t){
     const r=rules(i);
     let n=0;
@@ -46,41 +58,55 @@
   function restore(raw){
     const tracks=names.map((_,i)=>{
       const t=raw?.tracks?.[i], lessons=count(t?.lessons);
-      const minutes=count(t?.minutes);
-      return {lessons, jobs:lessons ? count(t?.jobs) : 0, passed:t?.passed===true,
+      const minutes=count(t?.minutes),jobs=lessons?count(t?.jobs):0,workMinutes=count(t?.workMinutes);
+      return {lessons,jobs,passed:t?.passed===true,
+        workMinutes:workMinutes%5===0 && workMinutes>=10*jobs && workMinutes<=50*jobs ? workMinutes : 10*jobs,
         minutes:minutes%5===0 && minutes>=5*lessons && minutes<=50*lessons ? minutes : 5*lessons};
     });
-    const a={tracks, selected:valid(raw?.selected)?raw.selected:0, task:null, link:valid(raw?.link)?raw.link:null};
-    const t=raw?.task;
-    if(t && valid(t.id) && ['work','study'].includes(t.kind) && Number.isSafeInteger(t.end) && t.end>0 &&
-       (t.kind==='study'||tracks[t.id].lessons>0)) a.task={id:t.id,kind:t.kind,end:t.end};
+    // Before work timers, a numeric link meant one class in that track.
+    const recover=p=>{
+      const plan=assignment(tracks,p?.id,p?.kind,p?.subject);
+      return plan?.kind==='work'&&!tracks[plan.id].lessons?null:plan;
+    };
+    const a={tracks,selected:valid(raw?.selected)?raw.selected:0,task:null,
+      link:valid(raw?.link)?assignment(tracks,raw.link,'study'):recover(raw?.link)};
+    const t=raw?.task,plan=recover(t);
+    if(plan&&Number.isSafeInteger(t.end)&&t.end>0)a.task={...plan,end:t.end};
     return a;
   }
 
   // Compute pay from the old grade. A promotion improves the next shift.
-  function complete(s,i,kind,minutes){
+  function complete(s,plan,minutes){
+    const {id:i,kind}=plan;
     const t=s.academy.tracks[i], before=rank(i,t);
-    const desc=(kind==='work'?places[i]:fields[i]+'课')+' · '+subject(i,t,kind);
-    s.energy=Math.max(0,s.energy-duration(kind));
-    if(kind==='work'){t.jobs++;s.coins+=wages[before]}
+    const desc=location(plan)+' · '+subject(plan);
+    s.energy=Math.max(0,s.energy-cost(kind));
+    if(kind==='work'){t.jobs++;t.workMinutes+=minutes;s.coins+=wages[before]}
     else {t.lessons++;t.minutes+=minutes}
     const after=rank(i,t);
     return desc+(kind==='work'?'，工资 +'+wages[before]+' 币':'，完成 1 节课')+
       (after>before?'。晋升'+rules(i).titles[after]+'啦！':'');
   }
-  function focusStart(s){
+  function focusStart(s,arg){
     const a=s.academy;
-    a.link=!a.task && s.energy>=5 ? a.selected : null;
+    const choice=typeof arg==='number'?{kind:s.energy>=5?'study':'plain',id:a.selected}:arg;
+    if(choice.kind==='plain'){a.link=null;return {ok:true,text:''}}
+    const plan=assignment(a.tracks,choice.id,choice.kind,choice.subject);
+    const error=check(s,plan);
+    if(error)return {ok:false,text:error};
+    a.selected=plan.id;
+    a.link=plan;
+    return {ok:true,text:location(plan)+' · '+subject(plan)};
   }
   function focusCancel(s){s.academy.link=null}
   function focusDone(s){
-    const i=s.academy.link;
+    const plan=s.academy.link;
     focusCancel(s);
-    if(!valid(i)||![25,50].includes(s.focus?.minutes))return '';
-    return ' '+complete(s,i,'study',s.focus.minutes);
+    if(!plan||![25,50].includes(s.focus?.minutes))return '';
+    return ' '+complete(s,plan,s.focus.minutes);
   }
 
-  function act(s,op,arg,now){
+  function act(s,op,arg){
     const a=s.academy, i=a.selected, t=a.tracks[i];
     const fail=text=>({ok:false,text});
     if(op==='choose' && typeof arg==='string' && /^[0-4]$/.test(arg)){
@@ -98,82 +124,92 @@
       a.task=null;
       return {ok:true,text:'收拾好书包，这次不扣精力。'};
     }
-    if(!['study','work'].includes(op))return fail('选一门课或一份工作吧。');
-    if(a.task || s.focus)return fail('等当前任务结束再来吧。');
-    if(op==='work' && !t.lessons)return fail('先在这门专业学完一节课吧。');
-    if(s.energy<duration(op))return fail('精力不够，先回小窝打个盹吧。');
-    a.task={id:i,kind:op,end:now+duration(op)*minute};
-    const start=op==='work'?'到'+places[i]+'上班啦！':fields[i]+'课开始啦！';
-    return {ok:true,text:start+subject(i,t,op)};
+    return fail('请在「专注」里选 25 或 50 分钟。');
   }
+  // Only a task already running at upgrade can use the old one-off settlement.
   function advance(s,now,{earn,log}){
     const a=s.academy, task=a.task;
     if(!task || task.end>now)return;
     a.task=null;
-    const text=complete(s,task.id,task.kind,duration(task.kind))+' 经验 +4'+earn(s,4);
+    const text=complete(s,task,task.kind==='work'?10:5)+' 经验 +4'+earn(s,4);
     log(s,task.end,text);
     return {changed:true,text};
   }
 
   const button=(op,title,arg='',cls='')=>'<button class="'+cls+'" data-do="academy:'+op+'" data-arg="'+arg+'"'+
-    (op==='choose'?' aria-pressed="'+(cls==='picked')+'"':'')+'>'+title+'</button>';
-  const countdown=(end,now)=>{
-    const n=Math.max(0,Math.ceil((end-now)/1000));
-    return [Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
-  };
+    (op==='choose'||op==='mode'?' aria-pressed="'+(cls==='picked')+'"':'')+'>'+title+'</button>';
   function handle(s,op,arg,ui){
     if(op==='confirm'){ui.cancel=s.academy.task?.end;return true}
     if(op==='continue'){ui.cancel=null;return true}
-    ui.cancel=null;
+    if(op==='unlock'){ui.mode='study';delete ui.subject;return true}
+    if(op==='choose'&&Number(arg)!==s.academy.selected)delete ui.subject;
+    if(op==='mode'&&['study','work','plain'].includes(arg)){
+      if(ui.mode!==arg)delete ui.subject;
+      ui.mode=arg;
+      return true;
+    }
     return false;
   }
+  function bind(body,s,ui){
+    const picker=body.querySelector('#ac-subject');
+    if(picker)picker.onchange=()=>{ui.subject=Number(picker.value)};
+  }
+  function plan(s,ui,minutes){
+    if(ui.mode==='plain')return {kind:'plain',minutes};
+    const a=s.academy;
+    return {...assignment(a.tracks,a.selected,ui.mode||'study',ui.subject),minutes};
+  }
+
+  function timer(s,ui){
+    const f=s.focus,rest=f?.phase==='rest',task=s.academy.task||s.academy.link;
+    const name=rest?'放松一下吧':task?location(task)+' · '+subject(task):'我陪你专注';
+    const art=task?.kind==='work'?picture(task.id):'<img src="./assets/'+(rest?'nap':'code')+'.gif" alt="">';
+    const note=rest?'休息结束后，等你再开一轮。':f?'专注 '+f.minutes+' 分钟后自动休息 '+f.minutes/5+' 分钟':'更新前开始的任务，到点自动结算。';
+    const card='<div class="card center ac-timer">'+art+'<h3>'+name+'</h3><div id="remaining"></div><p>'+note+'</p>'+
+      (f?'<p>锁屏或切到后台时没有系统提醒，回来会自动补算。</p>':'')+'</div>';
+    if(!f&&ui.cancel===task.end)return card+'<p>提前结束将没有奖励，也不扣精力。</p>'+
+      button('continue','继续计时','','primary')+button('cancel','确认结束',task.end,'sub');
+    const op=!f?'academy:confirm':rest?'stop':'finish';
+    return card+'<button class="primary" data-do="close">让猪咪继续陪我</button>'+
+      '<button class="sub" data-do="'+op+'">'+(rest?'结束休息':'提前结束')+'</button>';
+  }
+
   function activity(s,ui,now){
-    const task=s.academy.task, f=s.focus;
-    if(task){
-      const i=task.id;
-      return '<div class="ac-now"><div><b>'+(task.kind==='work'?places[i]+'打工中':fields[i]+'课进行中')+'</b><strong id="ac-time">'+countdown(task.end,now)+'</strong></div>'+
-        '<small>'+subject(i,s.academy.tracks[i],task.kind)+' · 结束时自动结算</small>'+
-        (ui.cancel===task.end ? '<p>提前结束将没有奖励，也不扣精力。</p><div>'+button('continue','继续计时')+button('cancel','确认结束',task.end)+'</div>' :
-        button('confirm','提前结束'))+'</div>';
-    }
-    if(f){
-      const i=s.academy.link;
-      const name=f.phase==='rest'?'课间休息':valid(i)?fields[i]+'课 · 一起专注':'陪你专注';
-      return '<button class="ac-now" data-do="focus"><span>'+name+'<strong id="ac-time">'+countdown(f.end,now)+'</strong></span>查看番茄钟 ›</button>';
-    }
-    const i=s.academy.selected,t=s.academy.tracks[i];
-    return '<div class="ac-class"><b>第 '+(t.lessons+1)+' 课 · '+subject(i,t,'study')+'</b>'+
-      '<small>'+(s.energy<5?'精力不足 5 点，回小窝打个盹再来吧。':'每次记 1 节课，消耗 5 精力。番茄钟自动休息。')+'</small>'+
-      '<div class="ac-slots">'+button('study','5 分钟<small>经验 +4</small>')+
-      [25,50].map(n=>'<button data-do="start" data-arg="'+n+'" '+(s.energy<5?'disabled':'')+'>'+n+' ＋ '+(n/5)+'<small>经验 +'+(n*.8)+'</small></button>').join('')+'</div></div>'+
-      button('work','<span>'+places[i]+'打工 · 10 分钟<small>'+(t.lessons ? subject(i,t,'work')+' · 消耗 10 精力':'学完本专业第 1 节课后解锁')+'</small></span><b>+'+wages[rank(i,t)]+' 币 ›</b>','','ac-work'+(!t.lessons?' locked':''));
+    const p=plan(s,ui),work=p.kind==='work',plain=p.kind==='plain';
+    const track=s.academy.tracks[p.id],locked=work&&!track.lessons;
+    const away=!s.travel.trip?.arrived && s.travel.trip?.end>now;
+    const error=away?'猪咪还在旅行，等它到站再开始吧。':plain?'':check(s,p);
+    const picker=plain?'<div class="ac-plain"><img src="./assets/code.gif" alt=""><b>你认真，我也认真。</b>'+
+      '<small>已一起完成 '+s.focusCount+' 轮 · 不扣精力，不计课时和班次</small></div>':
+      '<label class="ac-label" for="ac-subject"><b>'+location(p)+' · 选择'+(work?'工作':'课程')+'</b><span>精力 '+s.energy+'</span></label>'+
+      '<select id="ac-subject">'+options(p.id,p.kind).map((title,j)=>
+        '<option value="'+j+'"'+(p.subject===j?' selected':'')+'>'+title+'</option>').join('')+'</select>'+
+      '<small>每轮记 '+(work?'1 班':'1 节课')+'，消耗 '+cost(p.kind)+' 精力'+
+      (work?'，另领工资 '+wages[rank(p.id,track)]+' 币':'')+'</small>';
+    const warning=error?'<div class="ac-warn">'+error+(!away&&locked?button('unlock','去学习 ›'):'')+'</div>':'';
+    const slots=[25,50].map(n=>'<button data-do="start" data-arg="'+n+'"'+(error?' disabled':'')+'>'+
+      '<b>专注 '+n+' 分钟</b><span>休息 '+n/5+' 分钟</span><small>经验 +'+n*.8+' · 币 +'+n*.4+'</small></button>').join('');
+    return '<div class="ac-class">'+picker+warning+'<div class="ac-slots">'+slots+'</div>'+
+      '<small class="center">点选时长开始，专注结束自动休息</small></div>';
   }
   function render(s,ui,now){
+    if(s.focus||s.academy.task)return timer(s,ui);
+    const mode=ui.mode||'study';
+    const modes='<div class="ac-mode" role="group" aria-label="专注方式">'+
+      [['study','学习'],['work','打工'],['plain','只专注']].map(([key,title])=>button('mode',title,key,mode===key?'picked':'')).join('')+'</div>';
+    if(mode==='plain')return '<div class="ac">'+modes+activity(s,ui,now)+'</div>';
     const a=s.academy, i=a.selected,t=a.tracks[i],r=rules(i),n=rank(i,t),q=quizzes[i];
     const last=n===r.titles.length-1;
     const next=last?'已达最高职级':'下一级 · '+r.titles[n+1];
-    return '<div class="ac"><div class="ac-tabs">'+names.map((name,j)=>
-      button('choose',picture(j)+name,j,j===i?'picked':'')).join('')+'</div>'+
-      '<div class="ac-book ac-'+i+'"><div class="ac-top"><strong>'+fields[i]+' · '+r.titles[n]+'</strong><b>精力 '+s.energy+'</b></div>'+
+    return '<div class="ac">'+modes+'<div class="ac-tabs" role="group" aria-label="专业">'+names.map((name,j)=>
+      button('choose',picture(j)+name,j,j===i?'picked':'')).join('')+'</div>'+activity(s,ui,now)+
+      '<div class="ac-book ac-'+i+'"><div class="ac-top"><strong>'+fields[i]+' · '+r.titles[n]+'</strong><b>工资 '+wages[n]+' 币 / 班</b></div>'+
       '<div class="ac-road">'+r.titles.map((title,j)=>'<span class="'+(j<=n?'lit':'')+'">'+title+'</span>').join('')+'</div>'+
       '<div class="ac-numbers"><span>'+next+'</span><span>'+t.lessons+(last?'':' / '+r.lessons[n+1])+' 节</span><span>'+t.jobs+(last?'':' / '+r.jobs[n+1])+' 班</span></div>'+
-      (r.time?'<small>累计学习 '+t.minutes+(last?'':' / '+r.time[n+1])+' 分钟 · 打工 '+t.jobs*10+' 分钟</small>':'')+
-      '</div>'+activity(s,ui,now)+
+      '<small>累计学习 '+t.minutes+(r.time&&!last?' / '+r.time[n+1]:'')+' 分钟 · 打工 '+t.workMinutes+' 分钟</small></div>'+
       (!t.passed?'<div class="ac-quiz"><small>入学小考 · 答对得 2 币</small><b>'+q[0]+'</b><div>'+button('quiz',q[1],0)+button('quiz',q[2],1)+'</div></div>':'')+
       '<details><summary>各级晋升条件与工资</summary>'+r.titles.map((title,j)=>'<div><b>'+title+'</b><span>'+r.lessons[j]+' 节 · '+r.jobs[j]+' 班'+(r.time?' · 学习 '+r.time[j]+' 分钟':'')+'</span><b>'+wages[j]+' 币</b></div>').join('')+
-      '<p>五条路线各自累计。每班 10 分钟，升职后下一班开始涨工资。</p></details></div>';
+      '<p>五条路线各自累计。每个专业学完一节课就能打工，晋升后从下一班起涨工资。</p></details></div>';
   }
-  function tick(s,ui,now){
-    const end=s.academy.task?.end || s.focus?.end;
-    const el=document.getElementById('ac-time');
-    if(el&&end)el.textContent=countdown(end,now);
-    return !!end!==!!el;
-  }
-  function status(s){
-    const a=s.academy, i=a.selected;
-    if(a.task)return a.task.kind==='work'?places[a.task.id]+'打工中':fields[a.task.id]+'课进行中';
-    if(valid(a.link))return fields[a.link]+'课进行中';
-    return fields[i]+' · '+rules(i).titles[rank(i,a.tracks[i])];
-  }
-  (globalThis.PigModules??={}).academy={names,restore,act,advance,focusStart,focusDone,focusCancel,render,tick,handle,status,rank};
+  (globalThis.PigModules??={}).academy={names,restore,act,advance,cost,focusStart,focusDone,focusCancel,render,bind,handle,plan,rank};
 })();

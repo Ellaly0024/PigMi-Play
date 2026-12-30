@@ -2,6 +2,14 @@
 // Both the game and the offline worker read the version from this list.
 self.PigReleases = [
   {
+    version: '2.3.0',
+    greeting: '一起专注吧！',
+    notes: [
+      ['职业学院搬到「专注」啦', '你挑一门专业，再选一节课或一份工作。学完该专业的第一节课，我就能去打工啦！'],
+      ['今天一起认真多久？', '短课和短班收起来啦。现在可以选 25 分钟配 5 分钟休息，或 50 分钟配 10 分钟休息。选「只专注」还能省下我的精力。']
+    ]
+  },
+  {
     version: '2.2.0',
     greeting: '今天换你写啦！',
     notes: [

@@ -1,13 +1,12 @@
 (() => {
 'use strict';
 const mods=globalThis.PigModules;
-const titles={town:'海湾小镇',garden:'小菜园',room:'房间装修',academy:'职业学院',travel:'环球旅行'};
-const ids=['garden','room','academy','travel'];
+const titles={town:'海湾小镇',garden:'小菜园',room:'房间装修',travel:'环球旅行'};
+const ids=['garden','room','travel'];
 const badge=(id,s,now)=>id==='garden'?mods.garden.ready(s,now)>0:id==='travel'&&s.travel.trip?.end<=now;
 const entry=(id,s,now)=>{
  const img={
   garden:'<i class="tw-plant"></i><i class="tw-plant tw-flower"></i>',
-  academy:'<img src="./assets/'+['suit1','suit6','suit7','lab-coat','suit3'][s.academy.selected]+'.png" alt="">',
   room:'<div class="tw-model">'+mods.room.scene(s,-1,true)+'</div>',
   travel:'<img src="./assets/holiday.webp" alt="">'
  }[id];
@@ -17,7 +16,7 @@ const entry=(id,s,now)=>{
 function menu(s,now) {
  return '<div class="tw-heading"><b>相伴第 '+s.days+' 天</b><span><i class="gold"></i>'+s.coins+'</span></div>'+
  '<div class="tw-cards">'+ids.map(id=>entry(id,s,now)).join('')+'</div>'+
- '<p class="center">离开小镇后，作物、课程和旅行会继续计时。</p>';
+ '<p class="center">职业学院搬到「专注」啦，去那里选课或打工吧。</p>';
 }
 function updateMenu(s,now){
  for(const id of ids){

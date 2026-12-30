@@ -86,8 +86,7 @@
  for(const b of buttons)b.onclick=()=>select(b.dataset.os);
  function showGuide(){
    if(guide.open||document.documentElement.classList.contains('on-home'))return;
-   let existing=false;
-   try{existing=!!(window.PigLife&&localStorage.getItem(PigLife.key))}catch{}
+   const existing=window.PigLife?.hasSave?.();
    get('ios-choice').textContent=existing
      ?'想沿用 Safari 里的进度？如果有「作为网页 App 打开」开关，关掉它，再点「添加」。'
      :'如果看到「作为网页 App 打开」，保持开启，点「添加」。从主屏幕打开猪咪，再领养。';

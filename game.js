@@ -44,7 +44,8 @@ for(let i=0;i<22;i++){
 let bay=false,mode='auto',sceneTime='',clip='',moveTimer,sayTimer,tipTimer,dialog='',lastFocus,returnTo='',hook='',hookTimer,hookDeadline=0,installed=false,installFailed=false;
 const native=location.protocol==='file:',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const choose=a=>a[Math.floor(Math.random()*a.length)];
-const sayDefault=()=>!bay&&s.academy.task?(s.academy.task.kind==='study'?'认真上课，悄悄记笔记。':'今天也要努力赚猪咪币！'):!bay&&s.travel.trip?(s.travel.trip.arrived||Date.now()>=s.travel.trip.end?'我的明信片寄到啦，快拆开！':'猜猜我会去哪儿呀？'):s.focus ? (s.focus.phase==='work'?'我们一起认真一会儿。':'休息时间，伸个懒腰吧。') : bay?'嘘，水面冒泡泡了！':!s.greeted?'你好呀，摸摸我的头吧！':s.energy<20?'打个小盹再玩吧。':s.full<20?'肚子在咕咕叫啦。':choose(['今天也要在一起呀。','喵～被你发现啦！','带我去海湾钓鱼嘛。','想和你一起吹吹海风。','再摸摸我的头吧！']);
+const currentTask=()=>s.academy.task||s.academy.link;
+const sayDefault=()=>!bay&&currentTask()?(currentTask().kind==='study'?'认真上课，悄悄记笔记。':'今天也要努力赚猪咪币！'):!bay&&s.travel.trip?(s.travel.trip.arrived||Date.now()>=s.travel.trip.end?'我的明信片寄到啦，快拆开！':'猜猜我会去哪儿呀？'):s.focus ? (s.focus.phase==='work'?'我们一起认真一会儿。':'休息时间，伸个懒腰吧。') : bay?'嘘，水面冒泡泡了！':!s.greeted?'你好呀，摸摸我的头吧！':s.energy<20?'打个小盹再玩吧。':s.full<20?'肚子在咕咕叫啦。':choose(['今天也要在一起呀。','喵～被你发现啦！','带我去海湾钓鱼嘛。','想和你一起吹吹海风。','再摸摸我的头吧！']);
 function say(text='',delay=4000){
  clearTimeout(sayTimer); $('speech').textContent=text || sayDefault();
  $('speech').classList.remove('fresh');void $('speech').offsetWidth;$('speech').classList.add('fresh');
@@ -71,8 +72,9 @@ function dressArt(id){
 }
 let artKey='';
 function showPet(){
- const task=s.academy.task;
- const action=clip || (s.focus && !bay?(s.focus.phase==='work'?'code':'nap'):task&&!bay&&task.kind==='study'?'code':'');
+ const task=currentTask();
+ const studying=task?task.kind==='study':s.focus?.phase==='work';
+ const action=clip || (bay?'':s.focus?.phase==='rest'?'nap':studying?'code':'');
  const costume=task?.kind==='work'&&!bay?[1,6,7,10,3][task.id]:s.outfit;
  const key=action || String(costume); if(artKey===key)return;artKey=key;
  if(action)$('fur').src=art+action+'.gif';else dressArt(costume).then(src=>{if(artKey===key)$('fur').src=src});
@@ -94,8 +96,10 @@ function clock(){
  if(!f)return;
  const left=Math.max(0,Math.ceil((f.end-Date.now())/1000));
  const t=[Math.floor(left/60),left%60].map(n=>String(n).padStart(2,'0')).join(':');
- $('clock').dataset.do=s.focus?'focus':s.academy.task?'academy':'travel';
- $('clock').textContent=s.focus?(f.phase==='rest'?'休息 ':'专注 ')+t:s.academy.task?(f.kind==='study'?'上课 ':'打工 ')+t:left?'旅行 '+t:'收明信片 ›';
+ const task=currentTask();
+ const label=f.phase==='rest'?'休息 ':task?.kind==='work'?'打工 ':task?'学习 ':'专注 ';
+ $('clock').dataset.do=s.focus||task?'focus':'travel';
+ $('clock').textContent=s.focus||task?label+t:left?'旅行 '+t:'收明信片 ›';
  if($('remaining'))$('remaining').textContent=t;
 }
 function diaryBadge(){
@@ -170,12 +174,12 @@ function refreshStatus(){
 function openPanel(key,from='',keep=false){
  if(key!==dialog)ui={};
  const scroll=keep?$('body').scrollTop:0;
- if(mods[key])from='town';
+ if(mods[key]&&key!=='academy')from='town';
  if(hook){cancelCast();say()}
  if(!dialog)lastFocus=document.activeElement;
  dialog=key;returnTo=from;
  const body=$('body');
- $('title').textContent=T.titles[key]||({profile:'我的猪咪',feed:'猪咪的小口袋',buy:'海湾小卖部',dress:'我的衣柜',fishbook:'海湾鱼册',focus:'陪我专注',finish:'结束这一轮？',logs:'成长手账',light:'小窝里的光'})[key];
+ $('title').textContent=T.titles[key]||({profile:'我的猪咪',feed:'猪咪的小口袋',buy:'海湾小卖部',dress:'我的衣柜',fishbook:'海湾鱼册',academy:'专注 · 职业学院',finish:'结束这一轮？',logs:'成长手账',light:'小窝里的光'})[key];
  $('veil').hidden=false;$('tip').hidden=true;
  document.querySelector('.back').style.visibility=from?'visible':'hidden';
  let html='';
@@ -208,18 +212,8 @@ function openPanel(key,from='',keep=false){
    html='<p>发现 '+s.fish.filter(n=>n>0).length+' / 6 种　·　累计钓到 '+s.fish.reduce((a,b)=>a+b,0)+' 条</p>'+
    '<div class="cellset">'+s.fish.map((n,i)=>'<div class="cell '+(n?'':'unknown')+'">'+fishArt(i)+(n?P.fishNames[i]+' × '+n:'未发现')+'</div>').join('')+'</div><div class="card"><h3>码头小贴士</h3><p>点抛竿，等按钮变红时再点一次收竿。每条鱼消耗 2 点精力，奖励 2 枚币和 1 点经验。</p></div>';
    break;
- case 'focus':
-   if(s.focus){
-     const work=s.focus.phase==='work';
-     html='<div class="card center"><img src="./assets/'+(work?'code':'nap')+'.gif" alt=""><h3>'+(work?'我陪你专注':'放松一下吧')+'</h3><div id="remaining"></div><p>'+(work?'结束后自动休息 '+s.focus.minutes/5+' 分钟':'今天已经完成这一轮啦')+'</p></div>'+
-     btn('close','让猪咪继续陪我')+btn(work?'finish':'stop',work?'提前结束':'结束休息','','sub');
-   }else{
-     html='<div class="card center"><img src="./assets/code.gif" alt="猪咪在敲键盘"><h3>你认真，我也认真。</h3><p>已一起完成 '+s.focusCount+' 轮专注</p><p>'+(s.energy>=5?'同步学习「'+mods.academy.names[s.academy.selected]+'」1 节，消耗 5 精力':'精力不足 5，本轮仅记录专注')+'</p></div>'+
-      [25,50].map(n=>'<button class="row" data-do="start" data-arg="'+n+'"><span class="grow"><b>专注 '+n+' 分钟 ＋ 休息 '+n/5+' 分钟</b><small>经验 +'+n*.8+'　猪咪币 +'+n*.4+'</small></span><strong>开始 ›</strong></button>').join('');
-   }
-   html+='<p>到点自动休息，回来时会补算奖励。锁屏和后台没有系统提醒，下一轮由你开启。</p>';break;
  case 'finish':
-   html='<p>提前结束这轮专注，将没有本轮的金币和经验。</p>'+btn('focus','继续专注')+btn('stop','确认结束','','sub');break;
+   html='<p>提前结束不会获得奖励，也不扣精力或累计本轮进度。</p>'+btn('focus','继续专注')+btn('stop','确认结束','','sub');break;
  case 'logs':
    html=PigNotebook.render(s,ui,Date.now());
    if(ui.edit){
@@ -282,7 +276,7 @@ function command(k,arg){
  }
  switch(k){
  case 'close':closePanel();break;
- case 'focus':openPanel(k,dialog==='academy'?'academy':'');break;
+ case 'focus':openPanel('academy');break;
  case 'back':if(returnTo)openPanel(returnTo);else closePanel();break;
  case 'home':case 'bay':goBay(k==='bay');break;
  case 'fishbook':openPanel(k,dialog==='logs'?'logs':'');break;
@@ -290,7 +284,7 @@ function command(k,arg){
  case 'wear':apply('dress',Number(arg));break;
  case 'purchase':apply('buy',Number(arg));break;
  case 'eat':apply('feed',Number(arg));break;
- case 'start':apply('focus',Number(arg));break;
+ case 'start':apply('focus',mods.academy.plan(s,ui,Number(arg)));break;
  case 'saveName':apply('rename',$('nick').value);break;
  case 'pet':case 'bath':case 'nap':case 'stop':apply(k);break;
  case 'cast':cast();break;
@@ -342,8 +336,8 @@ function tick(){
  const before=s.focus?.phase,oldDay=s.day,oldJob=s.academy.task?.end,oldBook=s.book.last;
  const event=P.refresh(s);
  if(event.text||before!==s.focus?.phase||s.day!==oldDay){
-   if((dialog==='focus'||dialog==='finish')&&before!==s.focus?.phase)openPanel('focus',dialog==='focus'?returnTo:'');
-   if(dialog==='logs'&&ui.exchange)PigNotebook.refreshExchange($('body'),s,ui);
+   if(dialog==='finish'&&before!==s.focus?.phase)openPanel('academy');
+   else if(dialog==='logs'&&ui.exchange)PigNotebook.refreshExchange($('body'),s,ui);
    else if(dialog==='town'||mods[dialog]||dialog==='logs'&&!ui.edit)openPanel(dialog,returnTo,true);
    if(event.text){say(event.text);if(dialog&&!(dialog==='logs'&&(ui.edit||ui.exchange||oldBook!==s.book.last)))showTip(event.text)}
  }
