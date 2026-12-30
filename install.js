@@ -8,15 +8,39 @@
    ?'ios':/Android/i.test(ua)?'android':'desktop';
  let promptEvent=null,added=false;
  const root=document.documentElement;
+ const heightKey='pigmi.display.height';
+ let compact=false;
+ try{compact=localStorage.getItem(heightKey)==='compact'}catch{}
  function measureHome(){
-   // Avoid counting the home indicator twice when WebKit has already
-   // withheld a status-bar-sized strip. Never extend taps under the OS.
+   // Measure the resulting box, not innerHeight: WebKit may give 100lvh
+   // more room. Never force screen.height when the device clips the page.
+   root.classList.toggle('ios-fill',!compact);
    const top=parseFloat(getComputedStyle(root).getPropertyValue('--status-top'));
    const box=get('game').getBoundingClientRect();
    const gap=screen.height-box.height;
-   root.classList.toggle('ios-short',top>32&&Math.abs(screen.width-box.width)<2&&Math.abs(gap-top)<2);
+   const short=top>32&&Math.abs(screen.width-box.width)<2&&Math.abs(gap-top)<2;
+   root.classList.toggle('ios-short',short);
  }
  const homeObserver=initial==='ios'&&'ResizeObserver' in window?new ResizeObserver(measureHome):null;
+ function bindHeight(){
+   const fill=get('phone-fill'),small=get('phone-compact');
+   if(!fill||!small)return;
+   const reflect=()=>{
+     fill.setAttribute('aria-pressed',String(!compact));
+     small.setAttribute('aria-pressed',String(compact));
+   };
+   const choose=value=>{
+     compact=value;
+     try{localStorage.setItem(heightKey,compact?'compact':'full')}catch{}
+     measureHome();
+     reflect();
+     window.scrollTo(0,0);
+   };
+   fill.onclick=()=>choose(false);
+   small.onclick=()=>choose(true);
+   reflect();
+ }
+ window.PigScreen={bindHeight};
 
  function syncMode(){
    const home=added||navigator.standalone||display.matches||location.protocol==='file:';
@@ -27,12 +51,14 @@
      homeObserver?.observe(get('game'));
      window.addEventListener('pageshow',measureHome);
      window.addEventListener('resize',measureHome);
+     window.visualViewport?.addEventListener('resize',measureHome);
      measureHome();
    }else{
      homeObserver?.disconnect();
      window.removeEventListener('pageshow',measureHome);
      window.removeEventListener('resize',measureHome);
-     root.classList.remove('ios-short');
+     window.visualViewport?.removeEventListener('resize',measureHome);
+     root.classList.remove('ios-short','ios-fill');
    }
    const note=get('save-note');
    if(note)note.textContent=home?'进度保存在这台设备的应用里':'进度保存在当前浏览器';

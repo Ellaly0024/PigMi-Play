@@ -4,17 +4,27 @@ body,html.ios-home{background:#fffcf4}
   body:before{content:"";position:fixed;inset:0;backdrop-filter:blur(18px);background:#f5dfbf66;pointer-events:none}
 }
 #welcome {position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;overflow:auto;display:flex;flex-direction:column;margin:auto;max-width:550px;background:#fff6e3;box-shadow:0 0 55px #63310a40}
-/* iOS can reserve part of the screen outside the web view. Use only its
-   actual bounds for controls and let the page color continue the bottom bar. */
+/* The small, fixed layout remains available if iOS clips the large viewport. */
 .ios-home body{background:#fffcf4}
 .ios-home body:before{content:none}
 .ios-home #game,.ios-home #welcome{position:fixed;inset:0;height:auto;margin:0 auto}
+#phone-height{display:none}
 @media(orientation:portrait) and (max-width:550px){
-  .ios-home{--status-top:env(safe-area-inset-top,0px);--cap:calc(var(--status-top) + 40px)}
+  .ios-home{--status-top:env(safe-area-inset-top,0px);--cap:clamp(16px,calc(3 * var(--status-top)),calc(var(--status-top) + 40px))}
+  /* A fixed box can stay at the launch viewport height even after 100lvh
+     reaches the bottom of the screen. Keep the tall layout in document flow. */
+  .ios-home.ios-fill #game,.ios-home.ios-fill #welcome{
+    position:relative;inset:auto;height:100vh;height:100lvh;max-height:calc(100dvh + var(--status-top))
+  }
+  .ios-home.ios-fill body{overflow:visible}
+  html.ios-home.ios-fill{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none}
   .ios-home .glass{background:#fff9ea}
   .ios-home .shade{background:linear-gradient(#f9daa7e0 0,#f9daa75c var(--status-top),transparent calc(var(--status-top) + 20px))}
   .ios-home.ios-short #game{--safe:8px}
   .ios-home #welcome{padding-top:var(--status-top);background:#f9daa7}
+  .ios-home #phone-height{display:flex;gap:4px;background:#f6e8d4;padding:4px;border-radius:16px}
+  #phone-height button{flex:1;min-height:40px;border-radius:13px;font-size:14px;color:#744f37}
+  .ios-fill #phone-fill,html:not(.ios-fill) #phone-compact{background:#fffefa;color:#107365;box-shadow:0 2px 4px #8a502f26}
 }
 .meadow{position:relative;min-height:238px;flex:1 0 auto;background:#f5d4a0 url(./assets/day.webp) 50% bottom/cover no-repeat}
 .little-friend{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);text-align:center}

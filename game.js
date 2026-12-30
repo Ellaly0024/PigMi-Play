@@ -164,7 +164,7 @@ function closePanel(){
  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;
 }
 function refreshStatus(){
- const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.4':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
+ const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.5':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
 }
 function openPanel(key,from='',keep=false){
  if(key!==dialog)ui={};
@@ -184,6 +184,7 @@ function openPanel(key,from='',keep=false){
    html=mods[key].render(s,ui,Date.now());break;
  case 'profile':
    html='<button id="profile-install" class="sub" data-install aria-haspopup="dialog">添加到主屏幕</button>'+
+     '<div id="phone-height" role="group" aria-label="屏幕高度"><button id="phone-fill">铺满屏幕</button><button id="phone-compact">兼容高度</button></div>'+
      '<div class="card center"><img id="look" alt="当前装扮"><h3>相伴第 '+s.days+' 天</h3><p>Lv.'+s.level+'　经验 '+s.xp+' / '+s.goal+'　·　专注 '+s.focusCount+' 次</p></div>'+
      '<label for="nick" class="muted">猪咪的昵称</label><input id="nick" type="text" placeholder="取一个新名字" maxlength="20" enterkeyhint="done" autocomplete="off">'+btn('saveName','保存昵称')+
      '<p id="appstate" class="center"></p><p>进度只保存在当前浏览器或主屏幕应用里。换设备不会同步，清除网站数据会丢失进度。</p><button id="invite" class="sub">分享领养链接</button><div id="invite-result" role="status"></div>';
@@ -233,6 +234,7 @@ function openPanel(key,from='',keep=false){
  if(key==='dress')outfits.forEach((n,i)=>{const node=$('wear'+i);dressArt(i).then(src=>node.src=src)});
  if(key==='profile'){
    $('invite').onclick=PigWelcome.share;
+   window.PigScreen?.bindHeight();
    $('nick').value=s.name;const img=$('look');dressArt(s.outfit).then(src=>img.src=src);refreshStatus();
  }
  if(key==='logs'){
