@@ -10,7 +10,6 @@ body,html.ios-home{background:#fffcf4}
 .ios-home #game,.ios-home #welcome{position:fixed;inset:0;height:auto;margin:0 auto}
 #phone-height{display:none}
 @media(orientation:portrait) and (max-width:550px){
-  .ios-home{--status-top:env(safe-area-inset-top,0px);--cap:clamp(16px,calc(3 * var(--status-top)),calc(var(--status-top) + 40px))}
   /* A fixed box can stay at the launch viewport height even after 100lvh
      reaches the bottom of the screen. Keep the tall layout in document flow. */
   .ios-home.ios-fill #game,.ios-home.ios-fill #welcome{
@@ -18,10 +17,38 @@ body,html.ios-home{background:#fffcf4}
   }
   .ios-home.ios-fill body{overflow:visible}
   html.ios-home.ios-fill{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none}
+  /* Give the system status bar a solid surface. Keep both rows in place
+     when the large viewport scrolls past the shorter launch viewport. */
+  .ios-home{
+    --status-top:env(safe-area-inset-top,0px);
+    --cap:clamp(16px,calc(3 * var(--status-top)),calc(var(--status-top) + 40px));
+    --hud-top:clamp(44px,calc(2.25 * var(--status-top)),calc(var(--status-top) + 52px));
+    --hud-row:54px;
+    --overhang:min(48px,var(--hud-top));
+    --hud-paper:#fff4df
+  }
+  .ios-home .shade{display:none}
   .ios-home .glass{background:#fff9ea}
-  .ios-home .shade{background:linear-gradient(#f9daa7e0 0,#f9daa75c var(--status-top),transparent calc(var(--status-top) + 20px))}
+  .ios-home #scene>header,.ios-home #mission{position:fixed;left:0;right:0;z-index:3}
+  .ios-home #scene>header{
+    top:0;padding-top:calc(var(--hud-top) - var(--overhang));background:var(--hud-paper)
+  }
+  /* A scalloped lower edge lets the room show between the buttons. */
+  .ios-home #scene>header::after{
+    content:"";position:absolute;top:calc(100% - 1px);left:0;right:0;height:12px;z-index:-1;pointer-events:none;
+    background:radial-gradient(ellipse 52% 100% at 50% 0,var(--hud-paper) 93%,transparent 100%) 0 0/36px 100% round no-repeat
+  }
+  .ios-home header .user{height:var(--hud-row)}
+  .ios-home header .glass{
+    position:relative;top:var(--overhang);background:#fffefa;
+    box-shadow:inset 0 0 0 1px #efdabc,0 2px 0 #e9cda8
+  }
+  .ios-home #mission{top:calc(var(--hud-top) + var(--hud-row) + 11px);padding-top:0}
+  /* Leave room for two lines of dialogue below the pinned wish at the bay. */
+  .ios-home .bay #animal{bottom:12%}
+  .ios-home .bay #speech{bottom:calc(13% + min(35vw,21vh,150px))}
   .ios-home.ios-short #game{--safe:8px}
-  .ios-home #welcome{padding-top:var(--status-top);background:#f9daa7}
+  .ios-home #welcome{padding-top:var(--hud-top);background:var(--hud-paper)}
   .ios-home #phone-height{display:flex;gap:4px;background:#f6e8d4;padding:4px;border-radius:16px}
   #phone-height button{flex:1;min-height:40px;border-radius:13px;font-size:14px;color:#744f37}
   .ios-fill #phone-fill,html:not(.ios-fill) #phone-compact{background:#fffefa;color:#107365;box-shadow:0 2px 4px #8a502f26}

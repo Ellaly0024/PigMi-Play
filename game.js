@@ -164,7 +164,7 @@ function closePanel(){
  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;
 }
 function refreshStatus(){
- const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.5':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
+ const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · 2.1.6':installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
 }
 function openPanel(key,from='',keep=false){
  if(key!==dialog)ui={};
