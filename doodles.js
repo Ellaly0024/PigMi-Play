@@ -151,8 +151,8 @@
     const wash=path('M10 24Q66 4 140 12T309 15L320 45L315 66L322 91L300 116Q170 129 17 111L11 99L16 68Z',tone)+
       tint(.44,repeat(12,i=>line('M'+(7+random(24))+' '+(20+i*8)+'q126 '+(random(25)-12)+' 288 -2',tone,13)))+
       tint(.22,repeat(13,()=>line('M'+random(260)+' '+(10+random(102))+'q28 1 '+(24+random(32))+' -3',white,1+random(3))));
-    const pig=Number.isInteger(outfit)&&outfit>=1&&outfit<=10?outfit:0;
-    const href='./assets/'+(!pig?'portrait':pig===10?'lab-coat':'suit'+pig)+'.png';
+    const pig=Number.isInteger(outfit)&&outfit>=1&&outfit<=11?outfit:0;
+    const href='./assets/'+globalThis.PigLife.outfitFile(pig);
     const size=pig===10?117:pig?114:99;
     const x=scene===fishing?197:181+random(7);
     const y=night?106:114;

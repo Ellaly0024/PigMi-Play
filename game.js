@@ -3,14 +3,15 @@
 const $=id=>document.getElementById(id);
 const P=window.PigLife, mods=window.PigModules, T=window.Town, app=$('game');
 // Never rewrite existing progress with a partial build.
-if(!T||!P?.draw||!globalThis.PigInk||!globalThis.PigJournal||!globalThis.PigNotebook||!globalThis.PigSketch||!globalThis.PigReply||!globalThis.PigExchange||!['garden','room','travel','academy'].every(id=>mods?.[id])) {
+if(!T||!P?.worn||!globalThis.PigInk||!globalThis.PigJournal||!globalThis.PigNotebook||!globalThis.PigSketch||!globalThis.PigReply||!globalThis.PigExchange||!['garden','room','travel','academy'].every(id=>mods?.[id])) {
   $('notice').hidden=false;$('notice').textContent='小镇资源还未下好，请联网后重新打开。';
   return;
 }
 const s=P.load();
 let ui={};
 const art='./assets/';
-const outfits=['原来的我','小厨师','小黄鸭','小巫师','小草莓','小绅士','小水手','小侦探','小恐龙','小博士','实验服'];
+const outfits=['原来的我','小厨师','小黄鸭','小巫师','小草莓','小绅士','小水手','小侦探','小恐龙','小博士','实验服','大橘大利袄'];
+const wardrobe=()=>s.festive?outfits:outfits.slice(0,-1);
 const icons={
  mail:'<rect x="2" y="6" width="28" height="21" rx="4" fill="#fff7de"/><path d="M3 9l13 10L29 9M3 25l9-9m17 9-9-9"/><path fill="#f58279" stroke="#c85950" stroke-width="1.3" d="M16 21C5 14 13 10 16 14C19 10 27 14 16 21Z"/>',
  feed:'<g stroke="#bd6328" stroke-width="1.25" fill="#ffb241"><path d="M10 11C5 11 1 18 2 24Q2 27 5 25L12 20ZM22 11C27 11 31 18 30 24Q30 27 27 25L20 20Z"/><path d="M13 9Q5 7 5 16Q6 21 13 22ZM19 9Q27 7 27 16Q26 21 19 22Z" fill="#ffcf64"/><path d="M9 10C9 5 23 5 23 10L20 20Q19 24 13 22Q12 22 9 10Z" fill="#ffae35"/><path d="M12 10Q15 8 19 9M8 12L7 14M24 12L25 14" stroke="#fff4bc" stroke-width="2"/></g>',
@@ -45,7 +46,7 @@ let bay=false,mode='auto',sceneTime='',clip='',moveTimer,sayTimer,tipTimer,dialo
 const native=location.protocol==='file:',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const choose=a=>a[Math.floor(Math.random()*a.length)];
 const currentTask=()=>s.academy.task||s.academy.link;
-const sayDefault=()=>!bay&&currentTask()?(currentTask().kind==='study'?'认真上课，悄悄记笔记。':'今天也要努力赚猪咪币！'):!bay&&s.travel.trip?(s.travel.trip.arrived||Date.now()>=s.travel.trip.end?'我的明信片寄到啦，快拆开！':'猜猜我会去哪儿呀？'):s.focus ? (s.focus.phase==='work'?'我们一起认真一会儿。':'休息时间，伸个懒腰吧。') : bay?'嘘，水面冒泡泡了！':!s.greeted?'你好呀，摸摸我的头吧！':s.energy<20?'打个小盹再玩吧。':s.full<20?'肚子在咕咕叫啦。':choose(['今天也要在一起呀。','喵～被你发现啦！','带我去海湾钓鱼嘛。','想和你一起吹吹海风。','再摸摸我的头吧！']);
+const sayDefault=()=>!bay&&currentTask()?(currentTask().kind==='study'?'认真上课，悄悄记笔记。':'今天也要努力赚猪咪币！'):!bay&&s.travel.trip?(s.travel.trip.arrived||Date.now()>=s.travel.trip.end?'我的明信片寄到啦，快拆开！':'猜猜我会去哪儿呀？'):s.focus ? (s.focus.phase==='work'?'我们一起认真一会儿。':'休息时间，伸个懒腰吧。') : bay?'嘘，水面冒泡泡了！':festiveGreeting()||(!s.greeted?'你好呀，摸摸我的头吧！':s.energy<20?'打个小盹再玩吧。':s.full<20?'肚子在咕咕叫啦。':choose(['今天也要在一起呀。','喵～被你发现啦！','带我去海湾钓鱼嘛。','想和你一起吹吹海风。','再摸摸我的头吧！']));
 function say(text='',delay=4000){
  clearTimeout(sayTimer); $('speech').textContent=text || sayDefault();
  $('speech').classList.remove('fresh');void $('speech').offsetWidth;$('speech').classList.add('fresh');
@@ -68,18 +69,19 @@ function updateLight(){
  if(b.dataset.mode!==mode+phase){b.innerHTML=glyph(['night','twilight'].includes(phase)?'moon':'light');b.dataset.mode=mode+phase;b.setAttribute('aria-label','小窝光线 · '+label)}
 }
 function dressArt(id){
- return Promise.resolve(art+(!id?'portrait.png':id===10?'lab-coat.png':'suit'+id+'.png'));
+ return Promise.resolve(art+P.outfitFile(id));
 }
 let artKey='';
 function showPet(){
  const task=currentTask();
  const studying=task?task.kind==='study':s.focus?.phase==='work';
  const action=clip || (bay?'':s.focus?.phase==='rest'?'nap':studying?'code':'');
- const costume=task?.kind==='work'&&!bay?[1,6,7,10,3][task.id]:s.outfit;
+ const costume=task?.kind==='work'&&!bay?[1,6,7,10,3][task.id]:P.worn(s);
  const key=action || String(costume); if(artKey===key)return;artKey=key;
  if(action)$('fur').src=art+action+'.gif';else dressArt(costume).then(src=>{if(artKey===key)$('fur').src=src});
 }
 function animate(action,particle='💗',duration=2300){
+ if(P.worn(s)===11&&['wink','bounce','stretch'].includes(action))action='';
  clearTimeout(moveTimer);clip=action;showPet();
  const a=$('animal');a.classList.remove('happy');void a.offsetWidth;if(action!=='nap')a.classList.add('happy');
  moveTimer=setTimeout(()=>{clip='';showPet()},duration);
@@ -102,6 +104,146 @@ function clock(){
  $('clock').textContent=s.focus||task?label+t:left?'旅行 '+t:'收明信片 ›';
  if($('remaining'))$('remaining').textContent=t;
 }
+// The existing foreground tick also runs on pageshow and when resuming the app.
+// Always recalculate from local midnight so background timer throttling is harmless.
+let season='',blessingIndex=0;
+const blessings=[
+ '新的一年，愿你大橘大利！',
+ '我分你半颗橘子，甜的那半！',
+ '祝你的愿望一个个冒小芽～',
+ '新的一年，你负责开心，我负责陪你！',
+ '喵～送你一整年的好心情！'
+];
+function nextBlessing(){
+ return blessings[blessingIndex++%blessings.length];
+}
+function festiveGreeting(){
+ const phase=P.newYear();
+ return phase==='eve'?'陪我一起倒数吧！':phase==='day'?'元旦快乐！给你拜个年～':'';
+}
+// One short, silent show. Positions are evaluated from elapsed time, not frame count.
+let fireworksFrame=0,stillTimer=0,pendingGreeting=false;
+const inLittleHome=()=>!bay&&!dialog&&!document.hidden&&!$('news-card').open&&!$('install-help').open;
+function stopShow(){
+ cancelAnimationFrame(fireworksFrame);
+ clearTimeout(stillTimer);
+ const sky=$('ny-sky');
+ if(sky&&!sky.hidden){sky.hidden=true;sky.width=sky.height=1}
+}
+function fireworks(finale){
+ stopShow();
+ const sky=$('ny-sky'),ctx=sky?.getContext?.('2d');
+ if(!ctx||!inLittleHome())return;
+ const w=$('scene').clientWidth,h=$('scene').clientHeight;
+ if(!w||!h)return;
+ const ratio=Math.min(2,window.devicePixelRatio||1);
+ sky.width=w*ratio;sky.height=h*ratio;sky.hidden=false;
+ ctx.scale(ratio,ratio);
+ const party=$('ny-party'),top=party.offsetTop+party.offsetHeight;
+ const space=Math.max(30,$('speech').offsetTop-top);
+ const radius=Math.min(w*.25,Math.max(w*.165,space*.54));
+ const palette=['#ffbd32','#ff7c9c','#63f0ff','#ffe685','#ff9254'];
+ const plan=[[0,.23,.6,0],[.32,.78,.42,1],[.84,.49,.46,3]];
+ if(finale)plan.push([2.05,.76,.59,2],[2.38,.29,.37,4],[3.48,.5,.45,1],
+   [4.7,.18,.64,3],[4.94,.84,.55,0],[5.6,.55,.33,2],[6.9,.3,.52,1],[7.1,.72,.46,3],[7.48,.5,.58,0]);
+ const shells=plan.map(([start,x,y,color])=>({
+   start,x:x*w,y:top+y*space,color:palette[color],
+   sparks:Array.from({length:50},(_,i)=>{
+     const angle=i*2.4, speed=radius*(i%3===0?.43:.78+Math.random()*.27);
+     return [speed*Math.cos(angle),speed*Math.sin(angle),1.18+Math.random()*.7];
+   })
+ }));
+ ctx.lineCap='round';
+ function trail(x,y,x0,y0,color,alpha,bold){
+   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x,y);
+   ctx.strokeStyle=color;ctx.lineWidth=bold?5:3.8;ctx.globalAlpha=alpha*.32;ctx.stroke();
+   ctx.lineWidth=bold?2.3:1.45;ctx.globalAlpha=alpha;ctx.stroke();
+   ctx.fillStyle='#fffbd7';ctx.beginPath();ctx.arc(x,y,bold?2.5:1.35,0,2*Math.PI);ctx.fill();
+ }
+ const duration=shells[shells.length-1].start+2.6;
+ function paint(time){
+   ctx.clearRect(0,0,w,h);
+   ctx.fillStyle='#24103f';ctx.globalAlpha=.27*Math.min(1,time*2,duration-time);
+   ctx.fillRect(0,0,w,h);
+   for(const {start,x,y,color,sparks} of shells){
+     const t=time-start-.65;
+     if(t<-.65||t>1.9)continue;
+     if(t<0){
+       const height=Math.min(h*.4,190),drift=(w/2-x)*.31;
+       const head=(t/.65)**2,tail=((t-.08)/.65)**2;
+       trail(x+drift*head,y+height*head,x+drift*tail,y+height*tail,'#ffd560',Math.min(1,(t+.65)*4),true);
+       continue;
+     }
+     const old=Math.max(0,t-.17),a=1-Math.exp(-3*t),b=1-Math.exp(-3*old);
+     if(t<.68){
+       const glow=ctx.createRadialGradient(x,y,0,x,y,radius*.78);
+       glow.addColorStop(0,color);glow.addColorStop(1,'transparent');
+       ctx.fillStyle=glow;ctx.globalAlpha=(.68-t)*.64;ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+     }
+     for(let i=0;i<sparks.length;i++){
+       const [vx,vy,life]=sparks[i];
+       if(t>=life)continue;
+       const alpha=Math.min(1,(life-t)*1.4)*(.87+.13*Math.cos(i+t*12));
+       trail(x+vx*a,y+vy*a+24*t*t,x+vx*b,y+vy*b+24*old*old,i%4===0?'#fff099':color,alpha,false);
+     }
+   }
+ }
+ if(reduce){
+   paint(1.32);stillTimer=setTimeout(stopShow,3200);return;
+ }
+ let start,last=-100;
+ function frame(at){
+   if(start===undefined)start=at;
+   const elapsed=(at-start)/1000;
+   if(elapsed>=duration||!inLittleHome()){stopShow();return}
+   if(at-last>=30){paint(elapsed);last=at}
+   fireworksFrame=requestAnimationFrame(frame);
+ }
+ fireworksFrame=requestAnimationFrame(frame);
+}
+function celebrateNewYear(manual){
+ if(!inLittleHome()||!P.newYear()||(!manual&&!pendingGreeting))return;
+ const finale=!manual&&season==='day';
+ pendingGreeting=false;
+ if(manual)say(nextBlessing(),5200);
+ else say(finale?'2027 来啦！新年快乐！':'今晚一起跨年！点倒计时放烟花～',finale?10500:6500);
+ if(!s.focus&&!currentTask()&&!clip)animate('','✨');
+ fireworks(finale);
+}
+function updateNewYear(now){
+ const phase=P.newYear(now),button=$('ny-clock');
+ if(!button)return;
+ if(phase!==season){
+   season=phase;
+   $('ny-party').hidden=$('ny-gift').hidden=!phase;
+   if(phase){
+     app.dataset.festival=phase;
+     const eve=phase==='eve';
+     button.firstElementChild.textContent=eve?'跨年倒数':'元旦快乐';
+     button.querySelector('b').textContent=eve?'':'2027';
+     button.title='点我放烟花';
+     pendingGreeting=true;
+   }else{
+     delete app.dataset.festival;
+     pendingGreeting=false;stopShow();
+     if(!hook)say();
+   }
+   // Do not recreate forms or interrupt a diary draft at the boundary.
+   if(dialog==='dress')openPanel('dress',returnTo,true);
+   if(dialog==='profile'&&$('look'))$('look').src=art+P.outfitFile(P.worn(s,now));
+   if(dialog==='room'){
+     const preview=$('body').querySelector('.rm-pig');
+     if(preview)preview.src=art+P.outfitFile(P.worn(s,now));
+   }
+ }
+ if(phase==='eve'){
+   const remaining=Math.ceil((new Date(2027,0,1).getTime()-now)/1000);
+   const value=[Math.floor(remaining/3600),Math.floor(remaining/60)%60,remaining%60].map(n=>String(n).padStart(2,'0')).join(':');
+   const digits=button.querySelector('b');
+   if(digits.textContent!==value)digits.textContent=value;
+ }
+}
+for(const id of ['ny-clock','ny-gift'])$(id)?.addEventListener('click',()=>celebrateNewYear(true));
 function diaryBadge(){
  $('book-bead').hidden=s.book.read>=s.book.last;
  $('nav-logs').setAttribute('aria-label',$('book-bead').hidden?'手账':'手账，有新日记');
@@ -120,6 +262,7 @@ function render(){
  app.classList.toggle('bay',bay);$('scene').setAttribute('aria-label',bay?'海湾钓鱼':'猪咪的小窝');
  $('care').hidden=bay;$('dock').hidden=!bay;
  updateLight();clock();showPet();T.update(s,bay,sceneTime,Date.now());
+ updateNewYear(Date.now());
 }
 function apply(op,arg){
  const res=P.act(s,op,arg);
@@ -153,7 +296,9 @@ function cast(){
  },1300+Math.random()*2350);
 }
 function goBay(b){
+ if(b)stopShow();
  cancelCast();bay=b;$('animal').style.left='';clip='';render();say();
+ if(!b&&pendingGreeting)celebrateNewYear(false);
 }
 const foodIcons=['🍎','🍰','🍓','🍙'];
 const btn=(id,text,arg='',cls='primary')=>'<button class="'+cls+'" data-do="'+id+'" data-arg="'+arg+'">'+text+'</button>';
@@ -172,6 +317,7 @@ function refreshStatus(){
  const el=$('appstate');if(el)el.textContent=native?'随应用安装 · 本机存档':installed?'离线资源已就绪 · 本机存档 · '+PigReleases[0].version:installFailed?'离线资源尚未就绪，请联网后重新打开。':'正在准备离线资源，请保持联网。';
 }
 function openPanel(key,from='',keep=false){
+ if(season)stopShow();
  if(key!==dialog)ui={};
  const scroll=keep?$('body').scrollTop:0;
  if(mods[key]&&key!=='academy')from='town';
@@ -205,8 +351,9 @@ function openPanel(key,from='',keep=false){
    html+=key==='feed'?btn('shop','去小卖部  ›','','sub'):btn('feed','打开小口袋  ›','','sub');
    break;
  case 'dress':
-   html='<p>点一套试穿，轻触猪咪还会打招呼哦。</p><div class="cellset">'+outfits.map((label,i)=>
-    '<button class="cell '+(s.outfit===i?'active':'')+'" aria-pressed="'+(s.outfit===i)+'" data-do="wear" data-arg="'+i+'"><img alt="" id="wear'+i+'">'+label+'</button>').join('')+'</div>';
+   const wearing=P.worn(s);
+   html='<p>点一套试穿，轻触猪咪还会打招呼哦。</p><div class="cellset">'+wardrobe().map((label,i)=>
+    '<button class="cell '+(wearing===i?'active':'')+'" aria-pressed="'+(wearing===i)+'" data-do="wear" data-arg="'+i+'"><img alt="" id="wear'+i+'">'+label+'</button>').join('')+'</div>';
    break;
  case 'fishbook':
    html='<p>发现 '+s.fish.filter(n=>n>0).length+' / 6 种　·　累计钓到 '+s.fish.reduce((a,b)=>a+b,0)+' 条</p>'+
@@ -227,12 +374,12 @@ function openPanel(key,from='',keep=false){
  }
  body.innerHTML=html;body.scrollTop=scroll;
  mods[key]?.bind?.(body,s,ui,command);
- if(key==='dress')outfits.forEach((n,i)=>{const node=$('wear'+i);dressArt(i).then(src=>node.src=src)});
+ if(key==='dress')wardrobe().forEach((n,i)=>{const node=$('wear'+i);dressArt(i).then(src=>node.src=src)});
  if(key==='profile'){
    $('open-news').onclick=showNews;
    $('invite').onclick=PigWelcome.share;
    window.PigScreen?.bindHeight();
-   $('nick').value=s.name;const img=$('look');dressArt(s.outfit).then(src=>img.src=src);refreshStatus();
+   $('nick').value=s.name;const img=$('look');dressArt(P.worn(s)).then(src=>img.src=src);refreshStatus();
  }
  if(key==='logs'){
    PigNotebook.bind(body,s,ui,()=>openPanel('logs'));
@@ -330,7 +477,7 @@ pig.addEventListener('click',()=>{
  if(Date.now()<ignoreClickUntil)return;
  if(hook){cast();return}
  const greeted=s.greeted&&(s.wish.done||s.wish.op!=='pet');
- if(apply('pet')&&greeted)say(choose(['ber，怎么又摸我！','喵～','再来一下嘛。','我的耳朵痒痒的！']));
+ if(apply('pet')&&greeted)say(P.newYear()?nextBlessing():choose(['ber，怎么又摸我！','喵～','再来一下嘛。','我的耳朵痒痒的！']));
 });
 function tick(){
  const before=s.focus?.phase,oldDay=s.day,oldJob=s.academy.task?.end,oldBook=s.book.last;
@@ -344,6 +491,7 @@ function tick(){
  if(dialog==='town')T.updateMenu(s,Date.now());
  else if(mods[dialog]?.tick?.(s,ui,Date.now()) || (dialog==='academy'&&oldJob!==s.academy.task?.end&&!event.text)) openPanel(dialog,returnTo,true);
  render();
+ if(pendingGreeting)celebrateNewYear(false);
 }
 function reloadSave(){
  const next=P.latest();if(!next)return;Object.assign(s,next);render();
@@ -352,18 +500,23 @@ function reloadSave(){
 }
 window.addEventListener('storage',e=>{if(e.key===P.key)reloadSave()});
 setInterval(()=>{if(!document.hidden)tick()},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(hook){cancelCast();say()}}else tick()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopShow();if(hook){cancelCast();say()}}else tick()});
 window.addEventListener('pageshow',tick);
 if(window.pigWelcomeName){
  if(window.pigWelcomeName!==s.name)P.act(s,'rename',window.pigWelcomeName);
- render();say('我叫'+s.name+'！摸摸我的头吧～');animate('bounce','💗');
-}else{render();say()}
+ render();if(!P.newYear()){say('我叫'+s.name+'！摸摸我的头吧～');animate('bounce','💗')}
+}else{render();if(!P.newYear())say()}
 const showNews=PigWelcome.setupNews(!!window.pigWelcomeName,()=>{
+ if(P.newYear())return;
  if(!s.focus&&!s.academy.task&&!s.travel.trip){
    animate('wink','💌',1800);
    say('呼噜～我的信送到啦！');
  }
 });
+// Wait until the update letter has been read before lighting the first rocket.
+if(pendingGreeting)celebrateNewYear(false);
+$('news-card').addEventListener('close',()=>{if(pendingGreeting)celebrateNewYear(false)});
+app.addEventListener('click',e=>{if(e.target.closest('[data-install]'))stopShow()});
 delete window.pigWelcomeName;
 if(!native && 'serviceWorker' in navigator && window.isSecureContext){
  const ready=async()=>{

@@ -74,8 +74,8 @@ function scene(s,selected,home=false){
    html+='<'+tag+extra+' class="rm-piece rm-p'+i+(i===selected?' rm-chosen':'')+(i===5&&r.lit?' rm-lit':'')+'" style="'+position(i,p,home)+'"><img src="'+pic(i)+'" alt="" draggable="false"></'+tag+'>';
  });
  if(!home){
-   const suit=!s.outfit?'portrait':s.outfit===10?'lab-coat':'suit'+s.outfit;
-   html+='<img class="rm-pig" alt="" src="./assets/'+suit+'.png">';
+   const life=globalThis.PigLife;
+   html+='<img class="rm-pig" alt="" src="./assets/'+life.outfitFile(life.worn(s))+'">';
  }
  return html;
 }

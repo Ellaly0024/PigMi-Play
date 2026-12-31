@@ -7,11 +7,17 @@ const dayOf=at=>{
 };
 const afterBell=at=>new Date(at).getHours()>=21;
 const validDay=d=>Number.isSafeInteger(d)&&d>=0&&d<=1000000;
-const outfit=n=>Number.isInteger(n)&&n>=0&&n<=10?n:0;
+const outfit=n=>Number.isInteger(n)&&n>=0&&n<=11?n:0;
+function diaryLook(s,d,now){
+ if(!s.festive?.auto||!globalThis.PigLife?.worn)return s.outfit;
+ const date=new Date(d*86400000);
+ const bell=+new Date(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),21);
+ return globalThis.PigLife.worn(s,Math.min(now,bell));
+}
 const word=v=>typeof v==='string'&&/^[\u3400-\u9fff]{1,12}$/.test(v)?v:'';
 const kinds=['garden','fish','travel','study','work','room','care','quiet'];
 const fields=['fish','focus','work','study','travel','letter','trip','plant','harvest','water','furniture','feed','pet','bath','nap','dress','hello','quiz','wish'];
-const clothes=['小猪本来的样子','小厨师','小黄鸭','小巫师','小草莓','小绅士','小水手','小侦探','小恐龙','小博士','实验服'];
+const clothes=['小猪本来的样子','小厨师','小黄鸭','小巫师','小草莓','小绅士','小水手','小侦探','小恐龙','小博士','实验服','大橘大利袄'];
 const facts=raw=>{
  const a={};
  for(const key of fields)if(Number.isInteger(raw?.[key])&&raw[key]>0)a[key]=Math.min(100000,raw[key]);
@@ -120,17 +126,17 @@ function advance(s,now){
  // Empty days have deterministic stories, so years away never allocate a huge backfill.
  for(const [k,f] of Object.entries(b.bins)){
    if(+k>end)continue;
-   if(+k>=b.first)b.pages[k]=story(+k,f,s.outfit);
+   if(+k>=b.first)b.pages[k]=story(+k,f,diaryLook(s,+k,now));
    delete b.bins[k];
  }
- if(!b.pages[end])b.pages[end]=story(end,{},s.outfit);
+ if(!b.pages[end])b.pages[end]=story(end,{},diaryLook(s,end,now));
  b.last=end;
  return true;
 }
 function page(s,d){
  const b=s.book;
  if(!validDay(d)||d<b.first||d>Math.max(b.last,dayOf(Date.now())))return null;
- return b.pages[d]||story(d,b.bins[d],d>b.last?s.outfit:0);
+ return b.pages[d]||story(d,b.bins[d],d>b.last?diaryLook(s,d,Date.now()):0);
 }
 globalThis.PigJournal={start,advance,note,dayOf,page};
 })();

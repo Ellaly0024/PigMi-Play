@@ -10,6 +10,18 @@
   const entries = Object.entries(modules);
   const MINUTE = 60_000;
   const HOUR = 60 * MINUTE;
+  // Local wall time, independent of the room's decorative lighting.
+  function newYear(now = Date.now()) {
+    if (now < +new Date(2026, 11, 31, 19) || now >= +new Date(2027, 0, 2)) return '';
+    return now < +new Date(2027, 0, 1) ? 'eve' : 'day';
+  }
+  function worn(s, now = Date.now()) {
+    return s.festive?.auto && now >= s.festive.received && newYear(now) ? 11 : s.outfit;
+  }
+  function outfitFile(id) {
+    if (id === 11) return 'newyear.webp';
+    return !id ? 'portrait.png' : id === 10 ? 'lab-coat.png' : 'suit' + id + '.png';
+  }
   const foods = [
     {name: '苹果', price: 4, full: 14, joy: 4},
     {name: '小蛋糕', price: 8, full: 20, joy: 14},
@@ -41,7 +53,7 @@
       ...Object.fromEntries(entries.map(([id,mod]) => [id, mod.restore(undefined,now)])),
       name: '猪咪', level: 1, xp: 0, goal: 50, coins: 30,
       full: 68, energy: 72, joy: 76, clean: 70,
-      outfit: 0, food: [3, 1, 2, 2], fish: fishNames.map(() => 0),
+      outfit: 0, festive: null, food: [3, 1, 2, 2], fish: fishNames.map(() => 0),
       day: localDay(now), days: 1, greeted: false, wish: wishFor(1),
       focus: null, focusCount: 0, tickedAt: now, stored: false,
       logs: [{at: now, text: '初次见面！以后一起过小日子吧。'}],
@@ -72,7 +84,10 @@
     for (const key of ['full', 'energy', 'joy', 'clean']) {
       if (valid(data[key], 0, 100)) s[key] = data[key];
     }
-    if (valid(data.outfit, 0, 10)) s.outfit = data.outfit;
+    if (Number.isSafeInteger(data.festive?.received)) {
+      s.festive = {received: data.festive.received, auto: data.festive.auto === true};
+    }
+    if (valid(data.outfit, 0, s.festive ? 11 : 10)) s.outfit = data.outfit;
     s.food = foods.map((_, i) => valid(data.food[i], 0, Number.MAX_SAFE_INTEGER) ? data.food[i] : 0);
     s.fish = fishNames.map((_, i) => valid(data.fish?.[i], 0, Number.MAX_SAFE_INTEGER) ? data.fish[i] : 0);
     s.greeted = data.greeted === true;
@@ -172,6 +187,11 @@
     let changed = false;
     let text = '';
     const today = localDay(now);
+    // An automatic costume never replaces a player's chosen outfit or earns XP.
+    if (!s.festive && newYear(now)) {
+      s.festive = {received: now, auto: true};
+      changed = true;
+    }
     // Only roll forward, so changing the clock back cannot repeat a daily gift.
     if (today > s.day) {
       s.days += today - s.day;
@@ -300,8 +320,9 @@
         xp = 4;
         break;
       case 'dress':
-        if (!Number.isInteger(arg) || arg < 0 || arg > 10) return finish(false, '找不到这套衣服啦。');
-        if (arg === s.outfit) return finish(false, '已经穿好啦！');
+        if (!Number.isInteger(arg) || arg < 0 || arg > (s.festive ? 11 : 10)) return finish(false, '找不到这套衣服啦。');
+        if (arg === worn(s, now)) return finish(false, '已经穿好啦！');
+        if (s.festive) s.festive.auto = false;
         s.outfit = arg;
         add('joy', 4);
         message = arg ? '换好啦，转个圈给你看！' : '换回最初的样子啦。';
@@ -378,7 +399,7 @@
     return false;
   }
 
-  const api = {foods, fishNames, load, latest, hasSave, nickname, act, refresh, reserve, readPage, draw, key: KEY};
+  const api = {foods, fishNames, load, latest, hasSave, nickname, act, refresh, reserve, readPage, draw, newYear, worn, outfitFile, key: KEY};
   if (typeof window !== 'undefined') window.PigLife = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

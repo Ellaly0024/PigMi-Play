@@ -1,6 +1,7 @@
 // Newest first. Prepend one entry per release with a new, increasing version.
 // Both the game and the offline worker read the version from this list.
 self.PigReleases = [
+  {version: '2.4.0', greeting: '跨年有惊喜', notes: []},
   {
     version: '2.3.2',
     greeting: '手账翻开啦！',
